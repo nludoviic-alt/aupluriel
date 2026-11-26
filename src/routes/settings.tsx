@@ -27,7 +27,7 @@ import { api, clearToken } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { loadDefaultStake, saveDefaultStake } from "@/lib/stake";
 import { AutoBacktestStatus } from "@/components/auto-backtest-status";
-import { getExistingPushSubscription, isIosNonSafari, isIosNonStandalone, isPushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
+import { ensurePushSubscription, getExistingPushSubscription, isIosNonSafari, isIosNonStandalone, isPushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
 import { ConfirmDialog, useConfirm } from "@/components/confirm-dialog";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { useAuth } from "@/hooks/use-auth";
@@ -146,8 +146,8 @@ function SettingsPage() {
       if (res.config?.botToken) setTelegramToken(res.config.botToken);
     }).catch(() => {});
 
-    getExistingPushSubscription()
-      .then((sub) => setPushEnabled(!!sub))
+    ensurePushSubscription()
+      .then((ok) => setPushEnabled(ok))
       .catch(() => {})
       .finally(() => setPushChecked(true));
   }, []);
@@ -202,6 +202,15 @@ function SettingsPage() {
       toast.error((e as Error).message || "Échec de l'activation des notifications");
     } finally {
       setPushSaving(false);
+    }
+  }
+
+  async function testPush() {
+    try {
+      await api.post("/api/push/test", {});
+      toast.success("Notification de test envoyée");
+    } catch (e) {
+      toast.error((e as Error).message || "Échec de la notification de test");
     }
   }
 
@@ -922,17 +931,24 @@ function SettingsPage() {
                   Sur iPhone, ajoutez Au Pluriel à l'écran d'accueil (Partager → « Sur l'écran d'accueil ») pour recevoir les alertes.
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-4 rounded-xl border border-white/5 bg-white/[0.02]">
-                  <div>
-                    <div className="text-xs font-bold text-white">Recevoir les Push</div>
-                    <div className="text-[11px] text-neutral-400">Clôture des trades & alertes risque</div>
+                <>
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+                    <div>
+                      <div className="text-xs font-bold text-white">Recevoir les Push</div>
+                      <div className="text-[11px] text-neutral-400">Clôture des trades & alertes risque</div>
+                    </div>
+                    <Switch
+                      checked={pushEnabled}
+                      disabled={pushSaving || !pushChecked}
+                      onCheckedChange={togglePush}
+                    />
                   </div>
-                  <Switch
-                    checked={pushEnabled}
-                    disabled={pushSaving || !pushChecked}
-                    onCheckedChange={togglePush}
-                  />
-                </div>
+                  {pushEnabled && (
+                    <Button variant="outline" size="sm" onClick={testPush} disabled={pushSaving}>
+                      Tester sur cet appareil
+                    </Button>
+                  )}
+                </>
               )}
             </div>
 

@@ -52,6 +52,7 @@ import { Route as ApiBotTradesRouteImport } from './routes/api/bot-trades'
 import { Route as ApiBotRouteImport } from './routes/api/bot'
 import { Route as ApiAutoBacktestRouteImport } from './routes/api/auto-backtest'
 import { Route as ApiAlertsRouteImport } from './routes/api/alerts'
+import { Route as ApiPushTestRouteImport } from './routes/api/push/test'
 import { Route as ApiChatUsersRouteImport } from './routes/api/chat/users'
 import { Route as ApiChatTypingRouteImport } from './routes/api/chat/typing'
 import { Route as ApiChatReactionsRouteImport } from './routes/api/chat/reactions'
@@ -301,6 +302,11 @@ const ApiAlertsRoute = ApiAlertsRouteImport.update({
   path: '/api/alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPushTestRoute = ApiPushTestRouteImport.update({
+  id: '/test',
+  path: '/test',
+  getParentRoute: () => ApiPushRoute,
+} as any)
 const ApiChatUsersRoute = ApiChatUsersRouteImport.update({
   id: '/api/chat/users',
   path: '/api/chat/users',
@@ -504,7 +510,7 @@ export interface FileRoutesByFullPath {
   '/api/opportunities': typeof ApiOpportunitiesRoute
   '/api/optimize': typeof ApiOptimizeRoute
   '/api/presence': typeof ApiPresenceRoute
-  '/api/push': typeof ApiPushRoute
+  '/api/push': typeof ApiPushRouteWithChildren
   '/api/settings': typeof ApiSettingsRoute
   '/api/signal-history': typeof ApiSignalHistoryRoute
   '/api/stats': typeof ApiStatsRoute
@@ -544,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/api/chat/reactions': typeof ApiChatReactionsRoute
   '/api/chat/typing': typeof ApiChatTypingRoute
   '/api/chat/users': typeof ApiChatUsersRoute
+  '/api/push/test': typeof ApiPushTestRoute
   '/api/chat/groups/members': typeof ApiChatGroupsMembersRoute
 }
 export interface FileRoutesByTo {
@@ -582,7 +589,7 @@ export interface FileRoutesByTo {
   '/api/opportunities': typeof ApiOpportunitiesRoute
   '/api/optimize': typeof ApiOptimizeRoute
   '/api/presence': typeof ApiPresenceRoute
-  '/api/push': typeof ApiPushRoute
+  '/api/push': typeof ApiPushRouteWithChildren
   '/api/settings': typeof ApiSettingsRoute
   '/api/signal-history': typeof ApiSignalHistoryRoute
   '/api/stats': typeof ApiStatsRoute
@@ -622,6 +629,7 @@ export interface FileRoutesByTo {
   '/api/chat/reactions': typeof ApiChatReactionsRoute
   '/api/chat/typing': typeof ApiChatTypingRoute
   '/api/chat/users': typeof ApiChatUsersRoute
+  '/api/push/test': typeof ApiPushTestRoute
   '/api/chat/groups/members': typeof ApiChatGroupsMembersRoute
 }
 export interface FileRoutesById {
@@ -661,7 +669,7 @@ export interface FileRoutesById {
   '/api/opportunities': typeof ApiOpportunitiesRoute
   '/api/optimize': typeof ApiOptimizeRoute
   '/api/presence': typeof ApiPresenceRoute
-  '/api/push': typeof ApiPushRoute
+  '/api/push': typeof ApiPushRouteWithChildren
   '/api/settings': typeof ApiSettingsRoute
   '/api/signal-history': typeof ApiSignalHistoryRoute
   '/api/stats': typeof ApiStatsRoute
@@ -701,6 +709,7 @@ export interface FileRoutesById {
   '/api/chat/reactions': typeof ApiChatReactionsRoute
   '/api/chat/typing': typeof ApiChatTypingRoute
   '/api/chat/users': typeof ApiChatUsersRoute
+  '/api/push/test': typeof ApiPushTestRoute
   '/api/chat/groups/members': typeof ApiChatGroupsMembersRoute
 }
 export interface FileRouteTypes {
@@ -781,6 +790,7 @@ export interface FileRouteTypes {
     | '/api/chat/reactions'
     | '/api/chat/typing'
     | '/api/chat/users'
+    | '/api/push/test'
     | '/api/chat/groups/members'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -859,6 +869,7 @@ export interface FileRouteTypes {
     | '/api/chat/reactions'
     | '/api/chat/typing'
     | '/api/chat/users'
+    | '/api/push/test'
     | '/api/chat/groups/members'
   id:
     | '__root__'
@@ -937,6 +948,7 @@ export interface FileRouteTypes {
     | '/api/chat/reactions'
     | '/api/chat/typing'
     | '/api/chat/users'
+    | '/api/push/test'
     | '/api/chat/groups/members'
   fileRoutesById: FileRoutesById
 }
@@ -976,7 +988,7 @@ export interface RootRouteChildren {
   ApiOpportunitiesRoute: typeof ApiOpportunitiesRoute
   ApiOptimizeRoute: typeof ApiOptimizeRoute
   ApiPresenceRoute: typeof ApiPresenceRoute
-  ApiPushRoute: typeof ApiPushRoute
+  ApiPushRoute: typeof ApiPushRouteWithChildren
   ApiSettingsRoute: typeof ApiSettingsRoute
   ApiSignalHistoryRoute: typeof ApiSignalHistoryRoute
   ApiStatsRoute: typeof ApiStatsRoute
@@ -1320,6 +1332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/push/test': {
+      id: '/api/push/test'
+      path: '/test'
+      fullPath: '/api/push/test'
+      preLoaderRoute: typeof ApiPushTestRouteImport
+      parentRoute: typeof ApiPushRoute
+    }
     '/api/chat/users': {
       id: '/api/chat/users'
       path: '/api/chat/users'
@@ -1564,6 +1583,17 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface ApiPushRouteChildren {
+  ApiPushTestRoute: typeof ApiPushTestRoute
+}
+
+const ApiPushRouteChildren: ApiPushRouteChildren = {
+  ApiPushTestRoute: ApiPushTestRoute,
+}
+
+const ApiPushRouteWithChildren =
+  ApiPushRoute._addFileChildren(ApiPushRouteChildren)
+
 interface ApiChatGroupsRouteChildren {
   ApiChatGroupsMembersRoute: typeof ApiChatGroupsMembersRoute
 }
@@ -1612,7 +1642,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOpportunitiesRoute: ApiOpportunitiesRoute,
   ApiOptimizeRoute: ApiOptimizeRoute,
   ApiPresenceRoute: ApiPresenceRoute,
-  ApiPushRoute: ApiPushRoute,
+  ApiPushRoute: ApiPushRouteWithChildren,
   ApiSettingsRoute: ApiSettingsRoute,
   ApiSignalHistoryRoute: ApiSignalHistoryRoute,
   ApiStatsRoute: ApiStatsRoute,

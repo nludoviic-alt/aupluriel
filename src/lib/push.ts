@@ -81,6 +81,7 @@ export async function autoSyncPushSubscription(): Promise<boolean> {
 
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
+    const wasMissing = !sub;
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
@@ -91,6 +92,7 @@ export async function autoSyncPushSubscription(): Promise<boolean> {
     const json = sub.toJSON();
     if (json.endpoint && json.keys) {
       await api.post("/api/push", { endpoint: json.endpoint, keys: json.keys });
+      if (wasMissing) console.info("[push] Subscription recreated and synchronized");
       return true;
     }
     return false;
@@ -98,6 +100,11 @@ export async function autoSyncPushSubscription(): Promise<boolean> {
     console.debug("[push] Auto-sync skipped or failed:", err);
     return false;
   }
+}
+
+/** Re-checks the browser subscription and re-registers it server-side. */
+export async function ensurePushSubscription(): Promise<boolean> {
+  return autoSyncPushSubscription();
 }
 
 export async function unsubscribeFromPush(): Promise<void> {

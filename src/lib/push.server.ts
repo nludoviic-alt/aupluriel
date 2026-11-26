@@ -8,13 +8,20 @@ import webpush from "web-push";
 import { getDb } from "./db.server";
 
 let configured = false;
+let configurationWarningLogged = false;
 
 function ensureConfigured(): boolean {
   if (configured) return true;
   const publicKey = process.env.VITE_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   const subject = process.env.VAPID_SUBJECT;
-  if (!publicKey || !privateKey || !subject) return false;
+  if (!publicKey || !privateKey || !subject) {
+    if (!configurationWarningLogged) {
+      console.error("[push] VAPID configuration missing; push delivery disabled");
+      configurationWarningLogged = true;
+    }
+    return false;
+  }
   webpush.setVapidDetails(subject, publicKey, privateKey);
   configured = true;
   return true;
@@ -103,6 +110,8 @@ export async function sendPushToUser(
     .all(userId) as SubscriptionRow[];
   if (!subs.length) return;
 
+  console.info(`[push] Sending notification to ${subs.length} device(s) for user ${userId}`);
+
   // Always open the readable notification detail first. Its saved `url` is
   // exposed as an explicit secondary action (e.g. “Préparer l’ordre”), so a
   // mobile push cannot throw the user into a generic app screen and lose the
@@ -119,11 +128,56 @@ export async function sendPushToUser(
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) {
+          console.warn(
+            `[push] Subscription expired (${status}); removing endpoint ending ${sub.endpoint.slice(-24)}`,
+          );
           getDb().prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(sub.endpoint);
         } else {
-          console.error(`[push] Échec d'envoi pour user ${userId}: ${(e as Error).message}`);
+          console.error(
+            `[push] Échec d'envoi pour user ${userId} (status ${status ?? "unknown"}): ${(e as Error).message}`,
+          );
         }
       }
     }),
   );
+}
+
+/** Sends an explicit device test without applying trade notification policy. */
+export async function sendTestPushToUser(userId: number): Promise<boolean> {
+  if (!ensureConfigured()) return false;
+  const subs = getDb()
+    .prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?")
+    .all(userId) as SubscriptionRow[];
+  if (!subs.length) return false;
+
+  const body = JSON.stringify({
+    title: "Notifications actives",
+    body: "Le Push Au Pluriel fonctionne sur cet appareil.",
+    url: "/notifications",
+  });
+  let delivered = false;
+  await Promise.allSettled(
+    subs.map(async (sub) => {
+      try {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          body,
+        );
+        delivered = true;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          console.warn(
+            `[push] Test subscription expired (${status}); removing endpoint ending ${sub.endpoint.slice(-24)}`,
+          );
+          getDb().prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(sub.endpoint);
+        } else {
+          console.error(
+            `[push] Test delivery failed for user ${userId} (status ${status ?? "unknown"}): ${(e as Error).message}`,
+          );
+        }
+      }
+    }),
+  );
+  return delivered;
 }
