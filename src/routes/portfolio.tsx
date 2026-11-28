@@ -497,29 +497,29 @@ export default function PortfolioPage() {
       )}
 
       {/* Global KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
         <KpiBox
           label={`Solde (${currency})`}
           value={balance !== null ? `$${balance.toFixed(2)}` : "—"}
-          icon={<Wallet className="h-4 w-4 text-cyan-400" />}
+          icon={<Wallet className="h-4.5 w-4.5 text-cyan-400" />}
           tone="cyan"
         />
         <KpiBox
           label="P&L Positions Live"
           value={openPnl >= 0 ? `+$${openPnl.toFixed(2)}` : `-$${Math.abs(openPnl).toFixed(2)}`}
-          icon={<TrendingUp className="h-4 w-4" />}
+          icon={<TrendingUp className="h-4.5 w-4.5" />}
           tone={openPnl >= 0 ? "bull" : "bear"}
         />
         <KpiBox
-          label="P&L Fermés Aujourd'hui"
+          label="P&L Fermés Auj."
           value={todayPnl >= 0 ? `+$${todayPnl.toFixed(2)}` : `-$${Math.abs(todayPnl).toFixed(2)}`}
-          icon={todayPnl >= 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+          icon={todayPnl >= 0 ? <ArrowUpRight className="h-4.5 w-4.5" /> : <ArrowDownRight className="h-4.5 w-4.5" />}
           tone={todayPnl >= 0 ? "bull" : "bear"}
         />
         <KpiBox
-          label="Total P&L en Cours"
+          label="Total P&L Jour"
           value={totalPnl >= 0 ? `+$${totalPnl.toFixed(2)}` : `-$${Math.abs(totalPnl).toFixed(2)}`}
-          icon={<TrendingDown className="h-4 w-4" />}
+          icon={<TrendingDown className="h-4.5 w-4.5" />}
           tone={totalPnl >= 0 ? "bull" : "bear"}
         />
       </div>
@@ -579,8 +579,9 @@ export default function PortfolioPage() {
           <span className="text-xs text-muted-foreground font-mono">{symbolStats.length} marchés enregistrés</span>
         </div>
 
-        <div className="glass-panel rounded-xl overflow-hidden border border-white/10">
-          <table className="w-full text-xs">
+        <div className="glass-panel rounded-2xl overflow-hidden border border-white/10">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-xs">
             <thead className="bg-muted/20 uppercase tracking-wider font-bold text-muted-foreground text-[10px]">
               <tr>
                 <th className="px-4 py-3 text-left">Marché / Actif</th>
@@ -641,6 +642,7 @@ export default function PortfolioPage() {
               })}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
 
@@ -670,16 +672,17 @@ export default function PortfolioPage() {
       )}
 
       {/* Open positions Table */}
-      <div className="glass-panel rounded-xl overflow-hidden border border-white/10">
-        <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
+      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10">
+        <div className="px-4 py-3.5 border-b border-border/40 flex items-center justify-between">
+          <h2 className="text-sm font-bold flex items-center gap-2">
             <span>Positions Ouvertes</span>
-            <span className="rounded-full bg-primary/20 text-primary px-2 py-0.5 text-[10px] font-bold">
+            <span className="rounded-full bg-primary/20 text-primary px-2.5 py-0.5 text-xs font-extrabold">
               {positions.length}
             </span>
           </h2>
         </div>
-        <table className="w-full">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[580px]">
           <thead className="bg-muted/20 text-xs font-semibold text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 text-left">Actif</th>
@@ -756,10 +759,11 @@ export default function PortfolioPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* ── SECTION 3: RECENT CLOSED TRADES WITH INTERACTIVE FILTERS ── */}
-      <div className="glass-panel rounded-xl overflow-hidden border border-white/10 space-y-0">
+      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 space-y-0">
         <div className="px-4 py-3 border-b border-border/40 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
@@ -864,7 +868,8 @@ export default function PortfolioPage() {
           </div>
         </div>
 
-        <table className="w-full text-xs font-mono">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px] text-xs font-mono">
           <thead className="bg-muted/20 text-[10px] uppercase tracking-wider text-muted-foreground font-sans font-bold">
             <tr>
               <th className="px-4 py-2.5 text-left">Actif</th>
@@ -933,6 +938,7 @@ export default function PortfolioPage() {
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       <ConfirmDialog state={confirmState} />
@@ -952,19 +958,19 @@ function KpiBox({
   tone: "cyan" | "bull" | "bear" | "violet";
 }) {
   const colors = {
-    cyan: "text-[color:var(--brand-cyan)] border-[color:var(--brand-cyan)]/20 bg-[color:var(--brand-cyan)]/5",
-    bull: "text-[color:var(--bull)] border-[color:var(--bull)]/20 bg-[color:var(--bull)]/5",
-    bear: "text-[color:var(--bear)] border-[color:var(--bear)]/20 bg-[color:var(--bear)]/5",
-    violet: "text-[color:var(--brand-violet)] border-[color:var(--brand-violet)]/20 bg-[color:var(--brand-violet)]/5",
+    cyan: "text-[color:var(--brand-cyan)] border-[color:var(--brand-cyan)]/25 bg-[color:var(--brand-cyan)]/8 shadow-[0_8px_24px_-8px_rgba(6,182,212,0.18)]",
+    bull: "text-[color:var(--bull)] border-[color:var(--bull)]/25 bg-[color:var(--bull)]/8 shadow-[0_8px_24px_-8px_rgba(16,185,129,0.18)]",
+    bear: "text-[color:var(--bear)] border-[color:var(--bear)]/25 bg-[color:var(--bear)]/8 shadow-[0_8px_24px_-8px_rgba(239,68,68,0.18)]",
+    violet: "text-[color:var(--brand-violet)] border-[color:var(--brand-violet)]/25 bg-[color:var(--brand-violet)]/8",
   }[tone];
 
   return (
-    <div className={cn("rounded-xl border p-4", colors)}>
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{label}</span>
-        <span className="opacity-60">{icon}</span>
+    <div className={cn("rounded-3xl border p-4.5 sm:p-5 transition-all duration-200", colors)}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-foreground/70 uppercase tracking-wider font-extrabold leading-tight">{label}</span>
+        <span className="opacity-75 shrink-0">{icon}</span>
       </div>
-      <div className="mt-2 font-mono-tabular text-2xl font-black leading-none">{value}</div>
+      <div className="mt-2.5 font-mono-tabular text-[26px] sm:text-3xl font-black leading-none tracking-tight">{value}</div>
     </div>
   );
 }

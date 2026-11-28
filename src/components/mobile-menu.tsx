@@ -68,9 +68,9 @@ export function MobileMenu() {
           same way here so both edges line up on notched phones. */}
       <aside
         className={cn(
-          "fixed top-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 z-50 flex w-72 flex-col",
-          "border-r border-white/[0.06]",
-          "bg-[oklch(0.13_0.035_255)]",
+          "fixed top-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 z-50 flex w-80 max-w-[85vw] flex-col",
+          "border-r border-white/[0.08] shadow-2xl",
+          "bg-[oklch(0.12_0.025_255)]/98 backdrop-blur-2xl",
           "transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:hidden",
           openMobile ? "translate-x-0" : "-translate-x-full",
         )}
@@ -122,10 +122,10 @@ export function MobileMenu() {
 
           {/* Primary */}
           <section>
-            <p className="mb-2 px-2 text-[9px] uppercase tracking-[0.18em] font-semibold text-muted-foreground/40">
+            <p className="mb-2.5 px-3 text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground/50">
               Principal
             </p>
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {NAV_PRIMARY.map((item) => {
                 const active = isActive(item.url);
                 return (
@@ -134,26 +134,26 @@ export function MobileMenu() {
                     to={item.url}
                     onClick={() => { if (!active) haptic("light"); close(); }}
                     className={cn(
-                      "group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
-                      active ? "text-white" : cn("text-muted-foreground", item.hover),
+                      "group relative flex items-center gap-3.5 overflow-hidden rounded-2xl px-3.5 py-3 text-[15px] font-semibold transition-all duration-200 active:scale-[0.98]",
+                      active ? "text-white font-bold" : cn("text-muted-foreground", item.hover),
                     )}
                   >
                     {active && (
                       <>
                         <span
-                          className="absolute inset-0 rounded-xl"
+                          className="absolute inset-0 rounded-2xl"
                           style={{
                             background: "linear-gradient(120deg, oklch(0.70 0.20 45 / 0.55) 0%, oklch(0.80 0.19 70 / 0.25) 100%)",
-                            border: "1px solid oklch(0.70 0.20 45 / 0.35)",
+                            border: "1px solid oklch(0.70 0.20 45 / 0.4)",
                           }}
                         />
-                        <span className="absolute left-0 inset-y-0 w-[3px] rounded-r-full bg-gradient-to-b from-[oklch(0.80_0.19_70)] to-[oklch(0.70_0.20_45)]" />
+                        <span className="absolute left-0 inset-y-1.5 w-[3.5px] rounded-r-full bg-gradient-to-b from-[oklch(0.80_0.19_70)] to-[oklch(0.70_0.20_45)]" />
                       </>
                     )}
-                    <item.icon className="relative h-4 w-4 shrink-0" />
+                    <item.icon className="relative h-5 w-5 shrink-0" />
                     <span className="relative flex-1">{item.title}</span>
                     {active && (
-                      <span className="relative h-1.5 w-1.5 rounded-full bg-white/70" />
+                      <span className="relative h-2 w-2 rounded-full bg-white shadow-[0_0_8px_white]" />
                     )}
                   </Link>
                 );
@@ -166,10 +166,10 @@ export function MobileMenu() {
 
           {/* More */}
           <section>
-            <p className="mb-2 px-2 text-[9px] uppercase tracking-[0.18em] font-semibold text-muted-foreground/40">
+            <p className="mb-2.5 px-3 text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground/50">
               Plus
             </p>
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {filteredNavMore.map((item) => {
                 const active = isActive(item.url);
                 return (
@@ -178,22 +178,22 @@ export function MobileMenu() {
                     to={item.url}
                     onClick={() => { if (!active) haptic("light"); close(); }}
                     className={cn(
-                      "group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-sm transition-all duration-150",
+                      "group relative flex items-center gap-3.5 overflow-hidden rounded-2xl px-3.5 py-3 text-[15px] font-medium transition-all duration-200 active:scale-[0.98]",
                       active
-                        ? "text-white font-medium bg-white/[0.06] border border-white/[0.08]"
+                        ? "text-white font-bold bg-white/[0.08] border border-white/[0.1]"
                         : cn("text-muted-foreground", item.hover),
                     )}
                   >
-                    <item.icon className="h-4 w-4 shrink-0" />
+                    <item.icon className="h-5 w-5 shrink-0" />
                     <span>{item.title}</span>
                   </Link>
                 );
               })}
               <NotificationCenterSidebarItem
-                className="relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-sm transition-all duration-150 text-muted-foreground hover:bg-amber-500/[0.04] hover:text-amber-300"
-                iconClassName="h-4 w-4"
-                labelClassName="text-sm font-medium"
-                badgeClassName="h-4 min-w-4 text-[9px]"
+                className="relative flex items-center gap-3.5 overflow-hidden rounded-2xl px-3.5 py-3 text-[15px] transition-all duration-200 text-muted-foreground hover:bg-amber-500/[0.04] hover:text-amber-300"
+                iconClassName="h-5 w-5"
+                labelClassName="text-[15px] font-medium"
+                badgeClassName="h-5 min-w-5 text-[10px]"
                 onClick={close}
               />
               {user?.is_admin && (
@@ -201,13 +201,13 @@ export function MobileMenu() {
                   to="/admin"
                   onClick={() => { if (!isActive("/admin")) haptic("light"); close(); }}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150",
+                    "flex items-center gap-3.5 rounded-2xl px-3.5 py-3 text-[15px] transition-all duration-200 active:scale-[0.98]",
                     isActive("/admin")
-                      ? "text-amber-400 bg-amber-400/10 border border-amber-400/20 font-medium"
+                      ? "text-amber-400 bg-amber-400/10 border border-amber-400/20 font-bold"
                       : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]",
                   )}
                 >
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <ShieldCheck className="h-5 w-5 shrink-0" />
                   <span>Administration</span>
                 </Link>
               )}

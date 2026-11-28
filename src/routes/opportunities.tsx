@@ -20,7 +20,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { relayPush } from "@/lib/notify-push";
 import {
-  getExistingPushSubscription,
+  ensurePushSubscription,
   isIosNonSafari,
   isIosNonStandalone,
   isPushSupported,
@@ -146,7 +146,7 @@ function OpportunitiesPage() {
   const [pushLoading, setPushLoading] = useState(false);
 
   useEffect(() => {
-    getExistingPushSubscription().then((sub) => setHasPushSub(!!sub)).catch(() => {});
+    ensurePushSubscription().then((ok) => setHasPushSub(ok)).catch(() => {});
   }, []);
 
   async function handleSubscribePush() {
@@ -255,12 +255,12 @@ function OpportunitiesPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto w-full sm:w-auto">
           <button
             onClick={handleSubscribePush}
             disabled={pushLoading}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all shadow-sm",
+              "inline-flex flex-1 sm:flex-none justify-center h-11 items-center gap-2 rounded-2xl border px-4 text-xs sm:text-sm font-bold transition-all active:scale-95 shadow-sm",
               hasPushSub
                 ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                 : "border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
@@ -273,10 +273,10 @@ function OpportunitiesPage() {
           <button
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-xs font-bold text-muted-foreground transition-all hover:bg-white/[0.08] hover:text-foreground disabled:opacity-60"
+            className="inline-flex flex-1 sm:flex-none justify-center h-11 items-center gap-2 rounded-2xl border border-white/12 bg-white/[0.04] px-4 text-xs sm:text-sm font-bold text-foreground/90 transition-all active:scale-95 hover:bg-white/[0.08] hover:text-foreground disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <RefreshCw className="h-4 w-4 text-primary" />}
-            <span>Actualiser le Radar</span>
+            <span>Actualiser</span>
           </button>
         </div>
       </div>
@@ -340,28 +340,28 @@ function OpportunitiesPage() {
       )}
 
       {/* ── Filter Tabs ── */}
-      <div className="flex gap-2 overflow-x-auto pb-1 border-b border-white/10">
+      <div className="scroll-touch-x flex gap-2 pb-2 border-b border-white/10">
         {(["all", "take", "wait", "avoid"] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              "shrink-0 rounded-xl border px-4 py-2 text-xs font-black uppercase tracking-wider transition-all",
+              "shrink-0 rounded-2xl border px-4 py-2.5 text-xs font-black uppercase tracking-wider transition-all active:scale-95",
               filter === f
-                ? "border-primary/50 bg-primary/20 text-primary shadow-[0_0_12px_rgba(139,92,246,0.2)]"
-                : "border-white/10 bg-white/[0.02] text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
+                ? "border-primary/50 bg-primary/20 text-primary shadow-[0_0_14px_rgba(249,115,22,0.25)]"
+                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
             )}
           >
-            {f === "all" ? "Toutes les Opportunités" : DECISION_COPY[f].label}
+            {f === "all" ? "Toutes" : DECISION_COPY[f].label}
           </button>
         ))}
         <button
           onClick={() => setShowResearch((value) => !value)}
           className={cn(
-            "ml-auto shrink-0 rounded-xl border px-4 py-2 text-xs font-black uppercase tracking-wider transition-all",
+            "ml-auto shrink-0 rounded-2xl border px-4 py-2.5 text-xs font-black uppercase tracking-wider transition-all active:scale-95",
             showResearch
               ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
-              : "border-white/10 bg-white/[0.02] text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
+              : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
           )}
         >
           {showResearch ? "Masquer recherche" : "Voir recherche inactive"}
@@ -420,16 +420,16 @@ function OpportunitiesPage() {
 
 function SummaryCard({ label, value, tone }: { label: string; value: number; tone: "emerald" | "amber" | "rose" | "cyan" }) {
   const cls = {
-    emerald: "text-up border-up/30 bg-up/5 shadow-[0_0_15px_rgba(16,185,129,0.1)]",
-    amber: "text-amber-300 border-amber-500/30 bg-amber-500/5 shadow-[0_0_15px_rgba(245,158,11,0.1)]",
-    rose: "text-down border-down/30 bg-down/5 shadow-[0_0_15px_rgba(239,68,68,0.1)]",
-    cyan: "text-cyan border-cyan/30 bg-cyan/5 shadow-[0_0_15px_rgba(6,182,212,0.1)]",
+    emerald: "text-up border-up/30 bg-up/8 shadow-[0_0_18px_rgba(16,185,129,0.12)]",
+    amber: "text-amber-300 border-amber-500/30 bg-amber-500/8 shadow-[0_0_18px_rgba(245,158,11,0.12)]",
+    rose: "text-down border-down/30 bg-down/8 shadow-[0_0_18px_rgba(239,68,68,0.12)]",
+    cyan: "text-cyan border-cyan/30 bg-cyan/8 shadow-[0_0_18px_rgba(6,182,212,0.12)]",
   }[tone];
 
   return (
-    <div className={cn("rounded-2xl border p-4 backdrop-blur-md transition-all duration-300", cls)}>
-      <div className="text-2xl sm:text-3xl font-black font-mono-tabular tracking-tight">{value}</div>
-      <div className="mt-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground/80">{label}</div>
+    <div className={cn("rounded-3xl border p-4.5 sm:p-5 backdrop-blur-md transition-all duration-300", cls)}>
+      <div className="text-3xl sm:text-4xl font-black font-mono-tabular tracking-tight">{value}</div>
+      <div className="mt-1.5 text-xs font-extrabold uppercase tracking-wider text-foreground/75">{label}</div>
     </div>
   );
 }
@@ -438,61 +438,61 @@ function OpportunityCard({ item }: { item: OpportunityItem }) {
   const copy = DECISION_COPY[item.decision];
   const Icon = copy.icon;
   return (
-    <article className="rounded-2xl border border-white/10 bg-neutral-950/60 p-5 space-y-4 shadow-xl backdrop-blur-xl hover:border-white/20 transition-all">
+    <article className="rounded-3xl border border-white/12 bg-neutral-950/70 p-5 sm:p-6 space-y-4 shadow-xl backdrop-blur-xl hover:border-white/20 transition-all duration-200">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-sm", copy.soft)}>
+            <span className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-black uppercase tracking-wider shadow-sm", copy.soft)}>
               <Icon className="h-3.5 w-3.5" />
               {copy.label}
             </span>
-            <span className={cn("rounded-xl border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider", PRESET_STYLE[item.preset])}>
+            <span className={cn("rounded-xl border px-3 py-1 text-xs font-black uppercase tracking-wider", PRESET_STYLE[item.preset])}>
               {item.presetLabel}
             </span>
-            {!item.active && <span className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200">Recherche · inactif</span>}
+            {!item.active && <span className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-black uppercase tracking-wider text-amber-200">Recherche · inactif</span>}
           </div>
 
-          <h3 className="truncate text-lg font-black tracking-tight text-foreground">{item.label}</h3>
-          <p className={cn("text-xs font-black uppercase tracking-wide", item.direction === "CALL" ? "text-up" : "text-down")}>
+          <h3 className="truncate text-xl font-black tracking-tight text-foreground">{item.label}</h3>
+          <p className={cn("text-sm font-black uppercase tracking-wide", item.direction === "CALL" ? "text-up" : "text-down")}>
             {item.directionLabel}
           </p>
         </div>
 
         <div className="shrink-0 text-right space-y-0.5">
-          <div className="text-2xl font-black font-mono text-foreground">{Math.round(item.confidence)}%</div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{item.agreement}/4 TF</div>
+          <div className="text-3xl font-black font-mono text-foreground">{Math.round(item.confidence)}%</div>
+          <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{item.agreement}/4 TF</div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-xs">
+      <div className="grid grid-cols-3 gap-2.5 text-xs">
         <Metric label="Risque" value={riskLabel(item.risk)} />
         <Metric label="P&L Hist." value={money(item.stats.pnl)} />
         <Metric label="PF" value={pf(item.stats.profitFactor)} />
       </div>
 
-      <div className="space-y-1.5 pt-1">
+      <div className="space-y-2 pt-1">
         {item.reasons.slice(0, 3).map((reason) => (
-          <div key={reason} className="flex items-start gap-2 text-xs font-medium text-muted-foreground/90">
+          <div key={reason} className="flex items-start gap-2.5 text-[13px] font-medium text-foreground/80">
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             <span className="leading-relaxed">{reason}</span>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-muted-foreground/80 pt-2 border-t border-white/5">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-muted-foreground/85 pt-2 border-t border-white/8">
         <span>{item.instrument === "binary" ? "Binaire" : "Multiplier"}</span>
         <span>•</span>
         <span>{item.durationMinutes} min</span>
         {item.takeProfitUsd !== null && (
           <>
             <span>•</span>
-            <span className="text-up">TP {money(item.takeProfitUsd)}</span>
+            <span className="text-up font-bold">TP {money(item.takeProfitUsd)}</span>
           </>
         )}
         {item.stopLossUsd !== null && (
           <>
             <span>•</span>
-            <span className="text-down">SL -${item.stopLossUsd.toFixed(2)}</span>
+            <span className="text-down font-bold">SL -${item.stopLossUsd.toFixed(2)}</span>
           </>
         )}
       </div>
@@ -504,9 +504,9 @@ function OpportunityCard({ item }: { item: OpportunityItem }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
-      <div className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">{label}</div>
-      <div className="mt-0.5 truncate font-extrabold text-xs text-foreground font-mono">{value}</div>
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">{label}</div>
+      <div className="mt-1 truncate font-extrabold text-sm text-foreground font-mono">{value}</div>
     </div>
   );
 }

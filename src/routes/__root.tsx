@@ -191,15 +191,15 @@ function HamburgerButton() {
       onClick={toggleSidebar}
       aria-label={openMobile ? "Fermer le menu" : "Ouvrir le menu"}
       className={cn(
-        "relative flex md:hidden h-10 w-10 flex-col items-center justify-center gap-[5px] rounded-xl border transition-all duration-300 shadow-sm",
+        "relative flex md:hidden h-11 w-11 flex-col items-center justify-center gap-[5px] rounded-2xl border transition-all duration-300 ease-out active:scale-95 shadow-sm",
         openMobile
-          ? "border-violet-500/40 bg-violet-500/10 text-violet-400 shadow-[0_0_12px_rgba(139,92,246,0.15)]"
-          : "border-white/5 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground hover:border-white/10",
+          ? "border-orange-500/40 bg-orange-500/15 text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.2)]"
+          : "border-white/10 bg-white/[0.04] text-foreground/80 hover:bg-white/[0.08] hover:text-foreground hover:border-white/15",
       )}
     >
-      <span className={cn("block h-px w-4 bg-current transition-all duration-300 origin-center", openMobile && "translate-y-[5px] rotate-45")} />
-      <span className={cn("block h-px w-4 bg-current transition-all duration-200", openMobile && "scale-x-0 opacity-0")} />
-      <span className={cn("block h-px w-4 bg-current transition-all duration-300 origin-center", openMobile && "-translate-y-[5px] -rotate-45")} />
+      <span className={cn("block h-[1.5px] w-4.5 rounded-full bg-current transition-all duration-300 origin-center", openMobile && "translate-y-[6.5px] rotate-45")} />
+      <span className={cn("block h-[1.5px] w-4.5 rounded-full bg-current transition-all duration-200", openMobile && "scale-x-0 opacity-0")} />
+      <span className={cn("block h-[1.5px] w-4.5 rounded-full bg-current transition-all duration-300 origin-center", openMobile && "-translate-y-[6.5px] -rotate-45")} />
     </button>
   );
 }
@@ -293,12 +293,32 @@ function RootComponent() {
       setPushStatus("unsupported");
       return;
     }
-    if (typeof Notification !== "undefined") {
+    const syncIfGranted = () => {
+      if (typeof Notification === "undefined") return;
       setPushStatus(Notification.permission);
       if (Notification.permission === "granted") {
         autoSyncPushSubscription();
       }
-    }
+    };
+    syncIfGranted();
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") syncIfGranted();
+    };
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === "RESYNC_PUSH_SUBSCRIPTION") {
+        syncIfGranted();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", syncIfGranted);
+    navigator.serviceWorker?.addEventListener("message", onSwMessage);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", syncIfGranted);
+      navigator.serviceWorker?.removeEventListener("message", onSwMessage);
+    };
   }, [user]);
 
   const handleEnablePush = async () => {
@@ -406,20 +426,20 @@ function RootComponent() {
 
               {/* Page title */}
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="hidden md:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-violet-500/15 via-white/[0.02] to-cyan-500/10 text-violet-300 shadow-inner shadow-black/30">
+                <div className="flex h-10 w-10 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-orange-500/15 via-white/[0.02] to-amber-500/10 text-orange-300 shadow-inner shadow-black/30">
                   <PageIcon className="h-5 w-5" />
                 </div>
                 <div className="flex min-w-0 flex-col">
-                  <h1 className="truncate text-xl md:text-[26px] font-black leading-tight tracking-tight bg-gradient-to-r from-white via-white to-white/75 bg-clip-text text-transparent">
+                  <h1 className="truncate text-[22px] md:text-[26px] font-black leading-tight tracking-tight bg-gradient-to-r from-white via-white to-white/75 bg-clip-text text-transparent">
                     {pageMeta.label}
                   </h1>
-                  <div className="mt-1 hidden items-center gap-1.5 sm:flex">
+                  <div className="mt-0.5 flex items-center gap-1.5">
                     <span className="relative flex h-1.5 w-1.5 shrink-0">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     </span>
-                    <p className="truncate text-[10.5px] font-bold uppercase tracking-[0.22em] text-muted-foreground/50">
-                      Au Pluriel Quant Trading
+                    <p className="truncate text-[10px] md:text-[10.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+                      Au Pluriel Quant
                     </p>
                   </div>
                 </div>
@@ -462,24 +482,24 @@ function RootComponent() {
                 {deriv.connected && deriv.balance !== null && (
                   <Link
                     to="/portfolio"
-                    className="flex h-10 items-center gap-2 sm:gap-2.5 rounded-xl border border-violet-500/20 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent px-3 sm:px-4 text-violet-300 hover:text-violet-200 font-semibold hover:border-violet-500/40 transition-all duration-300 shadow-[0_0_12px_rgba(139,92,246,0.1)] hover:shadow-[0_0_18px_rgba(139,92,246,0.2)]"
+                    className="flex h-11 items-center gap-2 sm:gap-2.5 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-violet-500/15 via-fuchsia-500/10 to-transparent px-3.5 sm:px-4 text-violet-200 hover:text-white font-bold hover:border-violet-500/40 transition-all duration-300 shadow-[0_0_14px_rgba(139,92,246,0.12)] active:scale-95"
                   >
-                    <span className="relative hidden h-2 w-2 sm:flex">
+                    <span className="relative flex h-2 w-2">
                       <span className="h-2 w-2 rounded-full bg-violet-400 animate-ping absolute opacity-75" />
                       <span className="h-2 w-2 rounded-full bg-violet-500" />
                     </span>
-                    <span className="font-mono text-sm leading-none tracking-tight">
-                      {deriv.balance.toFixed(2)} <span className="hidden sm:inline text-xs text-violet-400/80 font-sans font-normal ml-0.5">{deriv.currency}</span>
+                    <span className="font-mono text-sm sm:text-base leading-none tracking-tight">
+                      {deriv.balance.toFixed(2)} <span className="text-[11px] text-violet-300/80 font-sans font-semibold ml-0.5">{deriv.currency}</span>
                     </span>
                   </Link>
                 )}
                 {deriv.accountType && <span className={cn(
-                  "flex h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3.5 font-bold text-[10px] tracking-widest uppercase transition-all duration-300",
+                  "flex h-11 items-center gap-1.5 rounded-2xl border px-3 sm:px-3.5 font-extrabold text-[11px] tracking-widest uppercase transition-all duration-300",
                   deriv.accountType === "live"
-                    ? "border-down/30 bg-down/5 text-down shadow-[0_0_10px_rgba(239,68,68,0.1)] hover:bg-down/10 hover:border-down/40"
-                    : "border-up/30 bg-up/5 text-up shadow-[0_0_10px_rgba(16,185,129,0.1)] hover:bg-up/10 hover:border-up/40"
+                    ? "border-down/30 bg-down/10 text-down shadow-[0_0_12px_rgba(239,68,68,0.12)] hover:bg-down/15 hover:border-down/40"
+                    : "border-up/30 bg-up/10 text-up shadow-[0_0_12px_rgba(16,185,129,0.12)] hover:bg-up/15 hover:border-up/40"
                 )}>
-                  <span className={cn("h-1.5 w-1.5 rounded-full", deriv.accountType === "live" ? "bg-down animate-pulse" : "bg-up animate-pulse")} />
+                  <span className={cn("h-2 w-2 rounded-full", deriv.accountType === "live" ? "bg-down animate-pulse" : "bg-up animate-pulse")} />
                   {deriv.accountType === "live" ? "LIVE" : "DEMO"}
                 </span>}
               </div>
@@ -524,8 +544,8 @@ function RootComponent() {
             <main id="main-content-area" className={cn(
               "flex-1 min-w-0 md:pb-0",
               isMessenger
-                ? (compactForKeyboard ? "pb-0" : "pb-[calc(50px+env(safe-area-inset-bottom))]")
-                : "pb-[calc(50px+env(safe-area-inset-bottom))]",
+                ? (compactForKeyboard ? "pb-0" : "pb-[calc(64px+env(safe-area-inset-bottom))]")
+                : "pb-[calc(72px+env(safe-area-inset-bottom))]",
               isMessenger && "md:pb-0 min-h-0 overflow-hidden flex flex-col [&>*]:flex-1 [&>*]:min-h-0"
             )}>
               <Outlet />
