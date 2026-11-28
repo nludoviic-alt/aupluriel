@@ -297,7 +297,7 @@ const LOCKED_PRESET_SYMBOLS: Partial<Record<Preset, readonly string[]>> = {
   vol75: ["1HZ75V"],
   rb100: ["RB100"],
   vol50: ["1HZ50V"],
-  flux24: ["1HZ50V", "1HZ75V", "1HZ100V"],
+  flux24: ["1HZ50V"],
   crash: ["CRASH900"],
   crash500: ["CRASH500"],
   liquidity: ["frxEURGBP"],

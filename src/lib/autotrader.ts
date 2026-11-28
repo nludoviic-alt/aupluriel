@@ -597,15 +597,16 @@ export const VOL50_PRESET: Partial<AutoTraderConfig> = {
 export const FLUX24_PRESET: Partial<AutoTraderConfig> = {
   ...VOL75_PRESET,
   symbolMode: "watchlist",
-  symbols: ["1HZ50V", "1HZ75V", "1HZ100V"],
+  symbols: ["1HZ50V"],
   mode: "demo",
   minConfidence: 80, maxConfidence: 100, minTfAgreement: 1,
   instrumentType: "multiplier", multiplierLevel: 50,
-  stakeMode: "fixed", stakeUsd: 2,
+  stakeMode: "fixed", stakeUsd: 1,
   atrStopMode: true, atrStopMultiple: 1.0, riskRewardRatio: 0.8,
   maxHoldMinutes: 30,
-  maxDailyLossUsd: 5, maxDailyProfitUsd: 50, maxTradesPerDay: 40,
-  maxConsecutiveLosses: 6, cooldownMinutes: 3,
+  maxDailyLossUsd: 4, maxDailyProfitUsd: 50, maxTradesPerDay: 25,
+  maxConsecutiveLosses: 3, cooldownMinutes: 15,
+  autoRollbackEnabled: true,
   // 1, not 2: the Risk Manager hard-caps open positions per strategy at
   // MAX_ACTIVE_PER_STRATEGY = 1, so a higher value here only makes the engine
   // pass signals that the Risk Manager then rejects (RISK_MAX_POSITIONS) on
