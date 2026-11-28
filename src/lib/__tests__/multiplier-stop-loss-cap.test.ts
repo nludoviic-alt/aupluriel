@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeAtrStopUsd, computeStructuralStopUsd } from "../signal-core";
+import { aggregateTfSignals, computeAtrStopUsd, computeStructuralStopUsd, type TfSignalMap } from "../signal-core";
 import { CRASH_PRESET } from "../autotrader";
 import { generateVol75Signal } from "../vol75-signal.server";
 
@@ -30,6 +30,42 @@ test("computeStructuralStopUsd strictly caps stopLossUsd <= 85% of stake", () =>
 
 test("CRASH_PRESET maxHoldMinutes is at least 30 minutes to prevent MAX_HOLD_TIMEOUT truncation", () => {
   assert.equal(CRASH_PRESET.maxHoldMinutes, 30);
+  assert.equal(CRASH_PRESET.takeProfitPctOfStake, 10);
+  assert.equal(CRASH_PRESET.stopLossPctOfStake, 20);
+});
+
+test("aggregateTfSignals blocks CALL (MULTUP) on CRASH900 and allows PUT (MULTDOWN)", () => {
+  const buySignals: TfSignalMap = {
+    "5m": { direction: "BUY", confidence: 82, quality: "strong", triggers: [] },
+    "15m": { direction: "BUY", confidence: 84, quality: "strong", triggers: [] },
+    "1H": { direction: "BUY", confidence: 80, quality: "strong", triggers: [] },
+    "4H": { direction: "BUY", confidence: 85, quality: "strong", triggers: [] },
+  };
+  const sellSignals: TfSignalMap = {
+    "5m": { direction: "SELL", confidence: 82, quality: "strong", triggers: [] },
+    "15m": { direction: "SELL", confidence: 84, quality: "strong", triggers: [] },
+    "1H": { direction: "SELL", confidence: 80, quality: "strong", triggers: [] },
+    "4H": { direction: "SELL", confidence: 85, quality: "strong", triggers: [] },
+  };
+
+  const blockedCallVote = aggregateTfSignals(buySignals, 1, 1, "off", 5, undefined, "off", {
+    symbol: "CRASH900",
+    confluenceMode: "vote",
+  });
+  assert.equal(blockedCallVote.direction, null);
+  assert(blockedCallVote.blockers.some((b) => b.includes("MULTDOWN uniquement sur indices CRASH")));
+
+  const blockedCallWeighted = aggregateTfSignals(buySignals, 1, 1, "off", 5, undefined, "off", {
+    symbol: "CRASH900",
+    confluenceMode: "weighted",
+  });
+  assert.equal(blockedCallWeighted.direction, null);
+
+  const allowedPutWeighted = aggregateTfSignals(sellSignals, 1, 1, "off", 5, undefined, "off", {
+    symbol: "CRASH900",
+    confluenceMode: "weighted",
+  });
+  assert.equal(allowedPutWeighted.direction, "PUT");
 });
 
 test("vol75 signal generation does not hard-reject a 0.50 ATR pullback", () => {

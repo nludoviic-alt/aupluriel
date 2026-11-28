@@ -1527,6 +1527,10 @@ export function aggregateTfSignals(
       blockers.add(`Vente PUT / MULTDOWN désactivée sur ${opts.symbol} (filtre directionnel asymétrique: PUT réservé aux indices CRASH)`);
       return EMPTY_ANALYSIS([...blockers], volatilityPct, volatilityRatio, dominantTf, suggestedDuration);
     }
+    if (rawDirection === "CALL" && opts?.symbol && isCrashSymbol(opts.symbol)) {
+      blockers.add(`Achat CALL / MULTUP désactivé sur ${opts.symbol} (filtre directionnel asymétrique: MULTDOWN uniquement sur indices CRASH)`);
+      return EMPTY_ANALYSIS([...blockers], volatilityPct, volatilityRatio, dominantTf, suggestedDuration);
+    }
     const signalBias = rawDirection === "CALL" ? "BUY" : "SELL";
     const trendAlignmentScore = Object.values(tfDirections).filter((d) => d === signalBias).length;
 
@@ -1602,9 +1606,16 @@ export function aggregateTfSignals(
   const sells = results.filter((r) => r === "SELL").length;
   const rawDirection: "CALL" | "PUT" | null = buys > sells ? "CALL" : sells > buys ? "PUT" : null;
 
-  if (!rawDirection || (rawDirection === "PUT" && opts?.symbol && !isCrashSymbol(opts.symbol))) {
+  if (
+    !rawDirection ||
+    (rawDirection === "PUT" && opts?.symbol && !isCrashSymbol(opts.symbol)) ||
+    (rawDirection === "CALL" && opts?.symbol && isCrashSymbol(opts.symbol))
+  ) {
     if (rawDirection === "PUT" && opts?.symbol && !isCrashSymbol(opts.symbol)) {
       blockers.add(`Vente PUT / MULTDOWN désactivée sur ${opts.symbol} (filtre directionnel asymétrique: PUT réservé aux indices CRASH)`);
+    }
+    if (rawDirection === "CALL" && opts?.symbol && isCrashSymbol(opts.symbol)) {
+      blockers.add(`Achat CALL / MULTUP désactivé sur ${opts.symbol} (filtre directionnel asymétrique: MULTDOWN uniquement sur indices CRASH)`);
     }
     return EMPTY_ANALYSIS(
       [...blockers],
