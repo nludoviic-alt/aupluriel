@@ -1579,16 +1579,18 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
         )}
       >
       {hasOpenPositions && (
-        <div className="relative flex items-center overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/30 via-neutral-950 to-emerald-950/20 px-4 py-4 shadow-[0_0_20px_rgba(16,185,129,0.12)] animate-in fade-in duration-300 min-[1700px]:min-w-0 min-[1700px]:flex-1">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-              </span>
-              <h3 className="text-xs font-black uppercase tracking-wider text-emerald-300">
-                {liveDerivPositions.length || openTradeList.length} Position{(liveDerivPositions.length || openTradeList.length) > 1 ? "s" : ""} Active{(liveDerivPositions.length || openTradeList.length) > 1 ? "s" : ""}
-              </h3>
+        <div className="relative flex items-center overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/30 via-neutral-950 to-emerald-950/20 px-3.5 py-3 sm:px-4 sm:py-4 shadow-[0_0_20px_rgba(16,185,129,0.12)] animate-in fade-in duration-300 min-[1700px]:min-w-0 min-[1700px]:flex-1">
+          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <div className="flex items-center justify-between sm:justify-start gap-2.5 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                </span>
+                <h3 className="text-xs font-black uppercase tracking-wider text-emerald-300">
+                  {liveDerivPositions.length || openTradeList.length} Position{(liveDerivPositions.length || openTradeList.length) > 1 ? "s" : ""} Active{(liveDerivPositions.length || openTradeList.length) > 1 ? "s" : ""}
+                </h3>
+              </div>
               <span className="rounded-md border border-emerald-500/30 bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-emerald-300 animate-pulse">
                 EN COURS
               </span>
@@ -1596,7 +1598,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
 
             <div className="h-4 w-px bg-white/10 hidden sm:block shrink-0" />
 
-            <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 min-w-0 flex-1">
               {(liveDerivPositions.length > 0
                 ? liveDerivPositions
                 : openTradeList.map((t) => ({
@@ -1612,36 +1614,40 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                 return (
                   <div
                     key={pos.contractId || idx}
-                    className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-white/[0.04] px-2.5 py-1 backdrop-blur-md text-xs font-bold"
+                    className="flex sm:inline-flex items-center justify-between sm:justify-start gap-2 rounded-lg border border-emerald-500/30 bg-white/[0.04] px-3 py-1.5 sm:px-2.5 sm:py-1 backdrop-blur-md text-xs font-bold"
                   >
-                    <span className="font-extrabold text-foreground">
-                      {SYMBOLS.find((s) => s.deriv === pos.symbol)?.label || pos.symbol}
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider",
-                        isUp
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                      )}
-                    >
-                      {isUp ? "▲ CALL" : "▼ PUT"}
-                    </span>
-                    <span className="font-mono text-muted-foreground text-[11px]">
-                      ${pos.buyPrice ? pos.buyPrice.toFixed(2) : "0.00"}
-                    </span>
-                    {pnl !== 0 && (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-extrabold text-foreground truncate">
+                        {SYMBOLS.find((s) => s.deriv === pos.symbol)?.label || pos.symbol}
+                      </span>
                       <span
                         className={cn(
-                          "font-mono text-[11px] font-black px-1.5 py-0.5 rounded border",
-                          pnl > 0
-                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                            : "border-rose-500/40 bg-rose-500/10 text-rose-400"
+                          "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider",
+                          isUp
+                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                            : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                         )}
                       >
-                        {pnl > 0 ? `+${pnl.toFixed(2)}$` : `${pnl.toFixed(2)}$`}
+                        {isUp ? "▲ CALL" : "▼ PUT"}
                       </span>
-                    )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-muted-foreground text-[11px]">
+                        ${pos.buyPrice ? pos.buyPrice.toFixed(2) : "0.00"}
+                      </span>
+                      {pnl !== 0 && (
+                        <span
+                          className={cn(
+                            "font-mono text-[11px] font-black px-1.5 py-0.5 rounded border",
+                            pnl > 0
+                              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                              : "border-rose-500/40 bg-rose-500/10 text-rose-400"
+                          )}
+                        >
+                          {pnl > 0 ? `+${pnl.toFixed(2)}$` : `${pnl.toFixed(2)}$`}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 );
               })}
