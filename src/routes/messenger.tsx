@@ -41,7 +41,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useVisualViewportFrame } from "@/hooks/use-keyboard-open";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { getExistingPushSubscription, isIosNonSafari, isIosNonStandalone, isPushSupported, subscribeToPush } from "@/lib/push";
+import { ensurePushSubscription, isIosNonSafari, isIosNonStandalone, isPushSupported, subscribeToPush } from "@/lib/push";
 
 export const Route = createFileRoute("/messenger")({
   head: () => ({ meta: [{ title: "Messagerie — Au Pluriel" }] }),
@@ -838,8 +838,8 @@ function MessengerPage() {
     setPushIosNonSafari(isIosNonSafari());
     setPushIosNonStandalone(isIosNonStandalone());
     if (supported) {
-      getExistingPushSubscription().then((sub) => {
-        setPushEnabled(!!sub);
+      ensurePushSubscription().then((ok) => {
+        setPushEnabled(ok);
       }).catch(() => {});
       if (typeof Notification !== "undefined") {
         setPushPermissionDenied(Notification.permission === "denied");

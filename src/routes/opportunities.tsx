@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Bell,
-  Bot,
   CheckCircle2,
   Clock3,
   Eye,
@@ -228,8 +227,8 @@ function OpportunitiesPage() {
   return (
     <div className="mx-auto max-w-[1480px] space-y-6 px-4 py-4 sm:px-6 lg:px-8">
       {/* ── Header Cockpit ── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-4">
-        <div className="flex items-center gap-3.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-3.5 sm:pb-4">
+        <div className="hidden md:flex items-center gap-3.5">
           <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-up/30 bg-up/10 text-up shadow-[0_0_20px_rgba(16,185,129,0.15)]">
             <Target className="h-5.5 w-5.5 animate-pulse" />
             <span className="absolute -top-1 -right-1 flex h-3 w-3">
@@ -255,25 +254,38 @@ function OpportunitiesPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto w-full sm:w-auto">
+        {/* Mobile compact status + actions bar */}
+        <div className="flex md:hidden items-center justify-between gap-2 text-[11px] font-bold text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-up">
+            <span className="h-2 w-2 rounded-full bg-up animate-pulse" />
+            Radar en direct
+          </span>
+          {scanAgeSeconds !== null && (
+            <span className="inline-flex items-center gap-1 text-muted-foreground/70">
+              <Clock3 className="h-3 w-3" /> Maj il y a {scanAgeSeconds}s
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
           <button
             onClick={handleSubscribePush}
             disabled={pushLoading}
             className={cn(
-              "inline-flex flex-1 sm:flex-none justify-center h-11 items-center gap-2 rounded-2xl border px-4 text-xs sm:text-sm font-bold transition-all active:scale-95 shadow-sm",
+              "inline-flex flex-1 sm:flex-none justify-center h-10 sm:h-11 items-center gap-2 rounded-2xl border px-3.5 sm:px-4 text-xs sm:text-sm font-bold transition-all active:scale-95 shadow-sm",
               hasPushSub
                 ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                 : "border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
             )}
           >
             <Bell className={cn("h-4 w-4", hasPushSub ? "text-emerald-400" : "text-amber-400 animate-bounce")} />
-            <span>{hasPushSub ? "Push Mobile Actif" : "Notifications Mobile"}</span>
+            <span>{hasPushSub ? "Push Mobile Actif" : "Alertes Push"}</span>
           </button>
 
           <button
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex flex-1 sm:flex-none justify-center h-11 items-center gap-2 rounded-2xl border border-white/12 bg-white/[0.04] px-4 text-xs sm:text-sm font-bold text-foreground/90 transition-all active:scale-95 hover:bg-white/[0.08] hover:text-foreground disabled:opacity-60"
+            className="inline-flex flex-1 sm:flex-none justify-center h-10 sm:h-11 items-center gap-2 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-foreground/90 transition-all active:scale-95 hover:bg-white/[0.08] hover:text-foreground disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <RefreshCw className="h-4 w-4 text-primary" />}
             <span>Actualiser</span>
@@ -545,14 +557,14 @@ function ActionStrip({ item, className }: { item: OpportunityItem; className?: s
   }
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 pt-2", className)}>
+    <div className={cn("grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-2", className)}>
       {item.active ? (
         <>
           <button
             onClick={() => void handleDirectExecute()}
             disabled={executing || !item.direction}
             className={cn(
-              "inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-5 text-xs font-black uppercase tracking-wider transition-all shadow-md disabled:opacity-60",
+              "col-span-2 sm:col-span-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-5 text-xs font-black uppercase tracking-wider transition-all shadow-md active:scale-98 disabled:opacity-60",
               isTake
                 ? "border-up/50 bg-up text-black hover:bg-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
                 : "border-primary/50 bg-primary/20 text-primary hover:bg-primary/30"
@@ -579,21 +591,21 @@ function ActionStrip({ item, className }: { item: OpportunityItem; className?: s
               preset: item.preset,
               take: "1",
             }}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-bold text-foreground transition-all hover:bg-white/[0.08]"
+            className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 sm:px-4 text-xs font-bold text-foreground transition-all hover:bg-white/[0.08] active:scale-95"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Ajuster</span>
           </Link>
         </>
       ) : (
-        <span className="inline-flex h-11 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 px-6 text-xs font-black uppercase tracking-wider text-amber-200">
+        <span className="col-span-1 inline-flex h-10 sm:h-11 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 sm:px-6 text-xs font-black uppercase tracking-wider text-amber-200">
           Preset inactif
         </span>
       )}
 
       <Link
         to="/signals"
-        className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs font-bold text-muted-foreground transition-all hover:bg-white/[0.08] hover:text-foreground ml-auto"
+        className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs font-bold text-muted-foreground transition-all hover:bg-white/[0.08] hover:text-foreground sm:ml-auto active:scale-95"
       >
         <Eye className="h-3.5 w-3.5 text-primary" />
         <span>Observer</span>

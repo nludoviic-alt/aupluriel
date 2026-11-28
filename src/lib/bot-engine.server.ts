@@ -129,6 +129,8 @@ import {
   isInTradingSession,
   isHourBlocked,
   isGranularHourBlocked,
+  isToxicUtcHour,
+  evaluateDailyProfitVault,
   getInstrumentForSymbol,
   minContractMinutes,
   riskLevelFor,
@@ -902,6 +904,37 @@ export function getTodayStats(
     ...row,
     floatingLoss,
     riskPnl: row.pnl + floatingLoss,
+  };
+}
+
+/**
+ * Account-wide realized daily P&L and peak P&L across all presets for a given
+ * mode ('demo' | 'live'). Powers the Global Daily Profit Vault (+50$/day target
+ * and +25$/+40$ profit ratchet) so combined gains across active engines lock
+ * the account for the rest of the UTC day instead of giving profits back.
+ */
+export function getAccountDailyProfitProgress(
+  userId: number,
+  mode: "demo" | "live" = "demo",
+): { totalDailyPnl: number; peakDailyPnl: number } {
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  const rows = getDb()
+    .prepare(
+      `SELECT profit FROM bot_trades
+       WHERE user_id = ? AND time >= ? AND COALESCE(mode, 'demo') = ? AND status IN ('won', 'lost')
+       ORDER BY COALESCE(closed_at, time) ASC`,
+    )
+    .all(userId, start.getTime(), mode) as { profit: number }[];
+  let running = 0;
+  let peak = 0;
+  for (const r of rows) {
+    running += r.profit || 0;
+    if (running > peak) peak = running;
+  }
+  return {
+    totalDailyPnl: Math.round(running * 100) / 100,
+    peakDailyPnl: Math.round(peak * 100) / 100,
   };
 }
 
@@ -2467,6 +2500,21 @@ class ServerBotEngine {
         );
       return finishScan();
     }
+    // ── Coffre-Fort Journalier Global (Objectif +50$/jour + Cliquet +25$->+15$, +40$->+30$) ──
+    const accountMode = config.mode === "live" ? "live" : "demo";
+    const accountProgress = getAccountDailyProfitProgress(this.userId, accountMode);
+    const vaultTargetUsd = config.maxDailyProfitUsd > 0 ? config.maxDailyProfitUsd : 50;
+    const vaultVerdict = evaluateDailyProfitVault(
+      accountProgress.totalDailyPnl,
+      Math.max(accountProgress.peakDailyPnl, this.sessionPeakPnl),
+      vaultTargetUsd,
+    );
+    if (vaultVerdict.locked && vaultVerdict.reason) {
+      if (config.stopOnRisk) {
+        this.riskPause([vaultVerdict.reason], this.nextUtcMidnight());
+      }
+      return finishScan();
+    }
     if (count >= config.maxTradesPerDay) {
       for (const symbol of config.symbols) scanResults.push({ symbol, action: "daily-limit" });
       return finishScan();
@@ -2730,6 +2778,13 @@ class ServerBotEngine {
         }
       }
       const currentHourUtc = new Date().getUTCHours();
+      if (config.hourlyEdgeFilter) {
+        const toxicHourCheck = isToxicUtcHour(currentHourUtc);
+        if (toxicHourCheck.blocked) {
+          scanResults.push({ symbol, action: "session-closed", note: toxicHourCheck.reason });
+          continue;
+        }
+      }
       const granularHourCheck = isGranularHourBlocked(this.preset, symbol, currentHourUtc, 30);
       if (granularHourCheck.blocked) {
         scanResults.push({ symbol, action: "session-closed", note: granularHourCheck.reason });

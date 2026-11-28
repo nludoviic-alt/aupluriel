@@ -2,10 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowUpRight, Bot, BriefcaseBusiness,
+  Activity, ArrowUpRight, BriefcaseBusiness,
   Wallet, Zap, TrendingUp, TrendingDown,
-  BarChart2, Sparkles, Trophy, ChevronRight, Power, Settings2,
-  CheckCircle2, Clock3, ShieldAlert,
+  BarChart2, Trophy, ChevronRight, Power, Settings2,
+  CheckCircle2, Clock3, ShieldAlert, Target,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PriceChart } from "@/components/price-chart";
@@ -176,36 +176,50 @@ function Dashboard() {
         <div className="pointer-events-none absolute -bottom-10 -left-10 h-44 w-44 rounded-full opacity-15"
           style={{ background: "radial-gradient(circle, #fbbf24 0%, transparent 70%)" }} />
 
-        <div className="relative flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-6">
+        <div className="relative flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-6 sm:py-6">
           {/* Left: greeting */}
-          <div className="flex items-center gap-4">
-            <div className="flex h-13 w-13 sm:hidden shrink-0 items-center justify-center rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/20 to-amber-500/5 text-lg font-black text-orange-300 shadow-inner">
-              {initials}
-            </div>
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">{greeting},</p>
-              <h1 className="text-[26px] sm:text-3xl font-black tracking-tight text-foreground leading-tight">
-                {user?.username ?? "Trader"}
-              </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/12 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-orange-400">
-                  Deriv {derivBalance ? "connecté" : "démo"}
-                </span>
-                {status === "live" && (
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground/80">
-                    <span className="h-2 w-2 rounded-full bg-[color:var(--up)] animate-pulse inline-block" />
-                    En direct
-                  </span>
-                )}
+          <div className="flex items-center justify-between sm:justify-start gap-3.5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex h-11 w-11 sm:hidden shrink-0 items-center justify-center rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/20 to-amber-500/5 text-base font-black text-orange-300 shadow-inner">
+                {initials}
               </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">{greeting},</p>
+                <h1 className="truncate text-xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
+                  {user?.username ?? "Trader"}
+                </h1>
+              </div>
+            </div>
+            <div className="flex sm:hidden flex-col items-end gap-1 shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/12 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+                Deriv {derivBalance ? "connecté" : "démo"}
+              </span>
+              {status === "live" && (
+                <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground/80">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--up)] animate-pulse inline-block" />
+                  En direct
+                </span>
+              )}
             </div>
           </div>
 
-          {/* CTA buttons — pleine largeur sur mobile, inline sur sm+ */}
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-2.5">
+          <div className="hidden sm:flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/12 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-orange-400">
+              Deriv {derivBalance ? "connecté" : "démo"}
+            </span>
+            {status === "live" && (
+              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground/80">
+                <span className="h-2 w-2 rounded-full bg-[color:var(--up)] animate-pulse inline-block" />
+                En direct
+              </span>
+            )}
+          </div>
+
+          {/* CTA buttons — desktop only (mobile already has BottomNav + BotStatusCard right below) */}
+          <div className="hidden sm:flex sm:flex-wrap sm:gap-2.5">
             <Link
               to="/autotrader"
-              className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2.5 rounded-2xl px-5 py-3.5 text-[15px] sm:text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition-all duration-200 hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] sm:py-3"
+              className="flex items-center justify-center gap-2.5 rounded-2xl px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition-all duration-200 hover:opacity-95 hover:scale-[1.02] active:scale-[0.98]"
               style={{ background: "linear-gradient(135deg, #f97316, #ea580c)" }}
             >
               <Zap className="h-4.5 w-4.5 fill-current" />
@@ -213,14 +227,14 @@ function Dashboard() {
             </Link>
             <Link
               to="/opportunities"
-              className="flex items-center justify-center gap-2 rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-3.5 text-sm font-bold text-foreground transition-all duration-200 hover:bg-white/[0.1] active:scale-[0.98] sm:py-3"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-3 text-sm font-bold text-foreground transition-all duration-200 hover:bg-white/[0.1] active:scale-[0.98]"
             >
-              <Sparkles className="h-4 w-4 text-orange-400 shrink-0" />
+              <Target className="h-4 w-4 text-orange-400 shrink-0" />
               <span>Opportunités</span>
             </Link>
             <Link
               to="/portfolio"
-              className="flex items-center justify-center gap-2 rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-3.5 text-sm font-bold text-foreground transition-all duration-200 hover:bg-white/[0.1] active:scale-[0.98] sm:py-3"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-3 text-sm font-bold text-foreground transition-all duration-200 hover:bg-white/[0.1] active:scale-[0.98]"
             >
               <BriefcaseBusiness className="h-4 w-4 text-cyan-400 shrink-0" />
               <span>Portfolio</span>
@@ -243,8 +257,44 @@ function Dashboard() {
         />
       </div>
 
-      {/* ── BROKER BALANCES ── */}
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5">
+      {/* ── MOBILE 2x2 PRIORITY KPI GRID (hidden on sm+) ── */}
+      <div className="grid grid-cols-2 gap-3 sm:hidden">
+        {(() => {
+          const b = brokerBalances?.deriv;
+          return (
+            <KpiCard
+              label="Solde Deriv"
+              value={b ? b.balance.toFixed(2) : balanceDisplay ?? "0.00"}
+              delta={b ? b.currency : derivBalance?.currency ?? "USD"}
+              tone="deriv"
+            />
+          );
+        })()}
+        <KpiCard
+          label="P&L Aujourd'hui"
+          value={todayPnl !== null ? `${todayPnl >= 0 ? "+" : "-"}$${Math.abs(todayPnl).toFixed(2)}` : "—"}
+          delta={todayPnl !== null ? "Contrats clôturés" : "Deriv non connecté"}
+          icon={todayPnl !== null && todayPnl >= 0 ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
+          tone={todayPnl !== null ? (todayPnl >= 0 ? "bull" : "bear") : "default"}
+        />
+        <KpiCard
+          label="Win Rate Deriv"
+          value={winRate !== null ? `${winRate.toFixed(1)}%` : "—"}
+          delta={tradeCount !== null ? `${tradeCount} derniers trades` : "Deriv non connecté"}
+          icon={<Trophy className="h-5 w-5" />}
+          tone={winRate !== null ? (winRate >= 54.1 ? "bull" : "bear") : "default"}
+        />
+        <KpiCard
+          label="Signaux prêts"
+          value={opportunityScan?.summary.take ?? "—"}
+          delta={opportunityScan ? `${opportunityScan.summary.wait} en attente` : "Scan en cours"}
+          icon={<BarChart2 className="h-5 w-5" />}
+          tone="cyan"
+        />
+      </div>
+
+      {/* ── BROKER BALANCES (sm+ only) ── */}
+      <div className="hidden sm:grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5">
         <KpiCard
           label="Comptes connectés"
           value={brokerBalances ? Object.values(brokerBalances).filter(Boolean).length : derivBalance ? 1 : 0}
@@ -290,8 +340,8 @@ function Dashboard() {
         })()}
       </div>
 
-      {/* ── TRADING KPI CARDS ── */}
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3">
+      {/* ── TRADING KPI CARDS (sm+ only) ── */}
+      <div className="hidden sm:grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-3">
         <KpiCard
           label="Win Rate Deriv"
           value={winRate !== null ? `${winRate.toFixed(1)}%` : "—"}
@@ -421,12 +471,12 @@ function Dashboard() {
             </div>
           </div>
 
-          {/* Quick actions */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Quick actions — desktop only (mobile uses BottomNav) */}
+          <div className="hidden md:grid grid-cols-2 gap-2.5">
             {[
               { to: "/autotrader", icon: <Zap />, label: "Auto-Trader", color: "violet" },
               { to: "/portfolio",  icon: <BriefcaseBusiness />, label: "Portfolio", color: "cyan" },
-              { to: "/opportunities", icon: <Sparkles />, label: "Opportunités", color: "up" },
+              { to: "/opportunities", icon: <Target />, label: "Opportunités", color: "up" },
               { to: "/settings",   icon: <Wallet />, label: "Paramètres",   color: "amber" },
             ].map(({ to, icon, label, color }) => (
               <Link
@@ -454,10 +504,7 @@ function Dashboard() {
       {/* ── SERVER-SELECTED OPPORTUNITIES ── */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-500/15">
-              <Sparkles className="h-4 w-4 text-orange-400" />
-            </div>
+          <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-foreground sm:text-sm">Opportunités sélectionnées</h2>
             {opportunityScan && (
               <span className="inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--up)] animate-pulse" />
@@ -479,7 +526,6 @@ function Dashboard() {
 
       {/* Footer disclaimer */}
       <div className="flex items-start gap-3 rounded-xl border border-border/30 bg-muted/5 px-4 py-3">
-        <Bot className="h-4 w-4 text-muted-foreground/50 shrink-0 mt-0.5" />
         <p className="text-xs text-muted-foreground/60 leading-relaxed">
           Le trading comporte des risques significatifs. Au Pluriel fournit des analyses algorithmiques, pas des conseils financiers réglementés. Toutes les décisions restent sous contrôle humain.
         </p>

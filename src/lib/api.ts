@@ -24,9 +24,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, { ...init, headers });
 
   if (res.status === 401) {
-    clearToken();
-    window.location.href = "/login";
-    throw new Error("Non authentifié");
+    const body = await res.json().catch(() => ({}));
+    const message = (body as { error?: string }).error ?? "Non authentifié";
+    const isLoginRequest = path.startsWith("/api/auth/login");
+    if (!isLoginRequest) {
+      clearToken();
+      if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
+    throw new Error(message);
   }
 
   if (!res.ok) {

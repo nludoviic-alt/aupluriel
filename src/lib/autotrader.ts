@@ -445,7 +445,7 @@ export const BOOM_PRESET: Partial<AutoTraderConfig> = {
   maxSimultaneousTrades: 1,
   maxOpenPositions: 1,
   maxTradesPerDay: 15,
-  maxDailyProfitUsd: 0,
+  maxDailyProfitUsd: 50,
   // ── Take-profit/stop-loss + levier — recalibrés après audit VPS production
   //    (1 422 trades, 9 août 2026).
   // 1) multiplierLevel 100x confirmé : à 20x, 93% des trades n'atteignaient
@@ -538,14 +538,15 @@ export const BOOM900_PRESET: Partial<AutoTraderConfig> = {
 export const VOL75_PRESET: Partial<AutoTraderConfig> = {
   ...BOOM_PRESET,
   symbolMode: "watchlist", symbols: ["1HZ75V"], mode: "demo",
-  minConfidence: 80, maxConfidence: 100, minTfAgreement: 4,
+  minConfidence: 85, maxConfidence: 100, minTfAgreement: 4,
   instrumentType: "multiplier", multiplierLevel: 50,
   stakeMode: "fixed", stakeUsd: 1,
   takeProfitPctOfStake: 100, stopLossPctOfStake: 50,
   atrStopMode: true, atrStopMultiple: 1.1, riskRewardRatio: 1.8,
-  maxDailyLossUsd: 5, maxTradesPerDay: 8, maxConsecutiveLosses: 2,
+  maxDailyLossUsd: 25, maxDailyProfitUsd: 50, maxTradesPerDay: 8, maxConsecutiveLosses: 2,
   cooldownMinutes: 30, maxSimultaneousTrades: 1, maxOpenPositions: 1,
   newsFilter: false, adxFilterMode: "block", adxBlockThreshold: 15,
+  hourlyEdgeFilter: true,
   maxVolatilityPct: 100, progressiveStakeReduction: true,
 };
 
@@ -707,20 +708,23 @@ export function isCrashPresetActive(config: AutoTraderConfig): boolean {
     && CRASH_SYMBOLS.every((s) => config.symbols.includes(s));
 }
 
-export const SCALPING_SYMBOLS = ["1HZ75V", "1HZ50V", "BOOM900", "CRASH1000", "frxEURGBP", "frxUSDCAD"];
+export const SCALPING_SYMBOLS = ["1HZ75V", "1HZ50V", "CRASH1000", "frxEURGBP", "frxUSDCAD"];
 
 export const SCALPING_PRESET: Partial<AutoTraderConfig> = {
   ...BOOM_PRESET,
   symbolMode: "watchlist",
   symbols: SCALPING_SYMBOLS,
   minConfidence: 82,
-  maxConfidence: 100,
+  maxConfidence: 89,
   stakeUsd: 25,
-  maxDailyLossUsd: 75,
-  maxConsecutiveLosses: 3,
-  trailingStopMinPeakUsd: 30,
-  maxSimultaneousTrades: 2,
-  maxOpenPositions: 3,
+  maxDailyLossUsd: 25,
+  maxDailyProfitUsd: 50,
+  maxHoldMinutes: 5,
+  maxConsecutiveLosses: 2,
+  trailingStopMinPeakUsd: 25,
+  hourlyEdgeFilter: true,
+  maxSimultaneousTrades: 1,
+  maxOpenPositions: 2,
   // mode is forced back to "demo" server-side on every start (see
   // api/bot.ts) regardless of what's requested — this preset never trades
   // real money, by design, until the comparison in step 10 of the plan says

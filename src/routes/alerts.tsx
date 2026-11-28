@@ -8,7 +8,7 @@ import { SYMBOLS, subscribeTicks } from "@/lib/deriv";
 import { ConfirmDialog, useConfirm } from "@/components/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
-import { getExistingPushSubscription, isPushSupported, subscribeToPush } from "@/lib/push";
+import { ensurePushSubscription, isPushSupported, subscribeToPush } from "@/lib/push";
 
 export const Route = createFileRoute("/alerts")({
   head: () => ({ meta: [{ title: "Alertes — PLURIEL" }] }),
@@ -58,7 +58,7 @@ function AlertsPage() {
     load();
     const supported = isPushSupported();
     setPushSupported(supported);
-    if (supported) getExistingPushSubscription().then((sub) => setPushEnabled(!!sub)).catch(() => {});
+    if (supported) ensurePushSubscription().then((ok) => setPushEnabled(ok)).catch(() => {});
   }, []);
 
   // Live ticks for the "prix live" column only — the alert itself is checked

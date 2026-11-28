@@ -108,8 +108,8 @@ function JournalPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="hidden md:block">
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-[color:var(--brand-cyan)]" />
             Journal de performance
@@ -123,9 +123,12 @@ function JournalPage() {
             </p>
           )}
         </div>
+        <div className="md:hidden text-xs text-muted-foreground">
+          {user ? `Compte ${user.username} · journal serveur` : "Analyse de performance"}
+        </div>
         {hasData && (
-          <Button variant="outline" size="sm" onClick={() => exportToCsv(logs)} className="gap-2">
-            <Download className="h-4 w-4" /> Export CSV
+          <Button variant="outline" size="sm" onClick={() => exportToCsv(logs)} className="gap-2 h-8 text-xs">
+            <Download className="h-3.5 w-3.5" /> Export CSV
           </Button>
         )}
       </div>
@@ -431,7 +434,48 @@ function JournalPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto max-h-96">
+            {/* Mobile: Compact card list with 1-tap snapshot inspection */}
+            <div className="md:hidden divide-y divide-border/30 max-h-96 overflow-y-auto -mx-2 px-2">
+              {visibleLogs.slice(0, 100).map((trade) => {
+                const isWon = trade.status === "won";
+                const isLost = trade.status === "lost";
+                const isUp = trade.direction === "CALL" || trade.direction === "MULTUP";
+                return (
+                  <div
+                    key={trade.id}
+                    onClick={() => setSelectedTrade(trade)}
+                    className="py-3 flex items-center justify-between gap-2.5 active:bg-white/[0.04] transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-foreground truncate">{trade.symbol}</span>
+                        <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded", isUp ? "bg-[color:var(--bull)]/10 text-[color:var(--bull)]" : "bg-[color:var(--bear)]/10 text-[color:var(--bear)]")}>
+                          {trade.direction}
+                        </span>
+                        <span className="text-[10px] font-mono text-muted-foreground">{trade.confidence}%</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono">
+                        <span>{new Date(trade.time).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} {new Date(trade.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+                        <span>•</span>
+                        <span>${trade.stake.toFixed(2)}</span>
+                        <span>•</span>
+                        <span className="truncate">{trade.preset || trade.strategy || "—"}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={cn("font-mono font-bold text-xs", isWon ? "text-[color:var(--bull)]" : isLost ? "text-[color:var(--bear)]" : "text-muted-foreground")}>
+                        {trade.profit >= 0 ? "+" : ""}${trade.profit.toFixed(2)}
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-cyan-500/25 bg-cyan-500/10 text-cyan-400">
+                        <Eye className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto max-h-96">
               <table className="w-full text-xs">
                 <thead className="bg-muted/30 uppercase tracking-wider text-muted-foreground sticky top-0 bg-slate-900 z-10">
                   <tr>
@@ -716,7 +760,34 @@ function PerformanceWindows({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile: Stacked cards for performance windows */}
+      <div className="md:hidden divide-y divide-border/40">
+        {windows.map((window) => {
+          const current = window.current;
+          const previous = window.previous;
+          return (
+            <div key={window.size} className="p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-xs text-foreground">{current.trades} derniers trades</span>
+                <span className={cn("font-mono font-bold text-sm", current.netPnl >= 0 ? "text-[color:var(--bull)]" : "text-[color:var(--bear)]")}>
+                  {current.netPnl >= 0 ? "+" : ""}${current.netPnl.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+                <span>
+                  Esp. <strong className={cn(current.expectancy >= 0 ? "text-[color:var(--bull)]" : "text-[color:var(--bear)]")}>{current.expectancy >= 0 ? "+" : ""}${current.expectancy.toFixed(3)}</strong>
+                  {" · "}PF <strong className={cn(current.profitFactor >= 1 ? "text-[color:var(--bull)]" : "text-[color:var(--bear)]")}>{formatProfitFactor(current.profitFactor)}</strong>
+                </span>
+                <span className="font-sans text-[10px] truncate">
+                  {previous ? `Préc: ${previous.netPnl >= 0 ? "+" : ""}$${previous.netPnl.toFixed(2)} (PF ${formatProfitFactor(previous.profitFactor)})` : "Pas d'antériorité"}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[620px] text-sm">
           <thead className="bg-muted/20 text-xs uppercase tracking-wider text-muted-foreground">
             <tr>

@@ -262,10 +262,10 @@ export function LiveScannerRadarCockpit({
         </div>
       </div>
 
-      {/* ── Cartes stratégie & Bilan Gains / Pertes (100% Responsive) ── */}
-      <div className="mx-auto grid w-full grid-cols-1 gap-4 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-6 lg:p-6 max-w-[1440px]">
+      {/* ── Cartes stratégie & Bilan Gains / Pertes (Carrousel horizontal tactile sur mobile, grille sur md+) ── */}
+      <div className="scroll-touch-x flex md:grid w-full gap-3.5 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-6 lg:p-6 max-w-[1440px] mx-auto">
         {/* ── 1ère Carte : Visuel Direct Gains & Pertes (Priorité Visuelle - Avant les bots) ── */}
-        <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-950/[0.12] p-4 lg:p-5 shadow-lg shadow-black/25 hover:border-emerald-500/40 transition-colors backdrop-blur-md">
+        <div className="snap-center shrink-0 w-[86vw] max-w-[340px] md:w-auto md:max-w-none flex min-w-0 flex-col gap-3.5 md:gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-950/[0.12] p-3.5 sm:p-4 lg:p-5 shadow-lg shadow-black/25 hover:border-emerald-500/40 transition-colors backdrop-blur-md">
           {/* En-tête */}
           <div className="flex w-full items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -398,7 +398,7 @@ export function LiveScannerRadarCockpit({
               onClick={() => onSelectPreset(preset.key)}
               aria-pressed={isSelected}
               className={cn(
-                "group flex min-w-0 cursor-pointer flex-col gap-4 rounded-2xl border p-4 text-left transition-colors lg:p-5",
+                "snap-center shrink-0 w-[86vw] max-w-[340px] md:w-auto md:max-w-none group flex min-w-0 cursor-pointer flex-col gap-3.5 md:gap-4 rounded-2xl border p-3.5 sm:p-4 text-left transition-colors lg:p-5",
                 isSelected
                   ? preset.selected
                   : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]",

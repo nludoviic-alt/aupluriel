@@ -13,7 +13,6 @@ import {
   Settings2,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Trash2,
   X,
   Zap,
@@ -1442,42 +1441,10 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
   return (
     <div className="w-full max-w-full overflow-x-hidden space-y-4 px-3 py-3 sm:px-6 sm:py-4 lg:px-8 lg:space-y-6">
       {/* ── Header & Navigation ── */}
-      {/* Mobile: clean modern header */}
-      <div className="md:hidden space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 shadow-lg">
-              <Zap className="h-5 w-5 text-primary animate-pulse" />
-            </div>
-            <div>
-              <h1 className="text-lg font-black tracking-tight text-foreground">
-                {tradingTab === "manual" ? "Prise Directe" : "Auto-Trader"}
-              </h1>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                  Au Pluriel • Live
-                </span>
-              </div>
-            </div>
-          </div>
-          {tradingTab === "auto" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAdvanced((v) => !v)}
-              className={cn(
-                "h-9 w-9 p-0 rounded-xl transition-all border-border/70",
-                showAdvanced && "border-primary/40 bg-primary/10 text-primary",
-              )}
-            >
-              <Settings2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-
+      {/* Mobile: compact tab bar + settings button in one row (global header already shows the page title) */}
+      <div className="md:hidden flex items-center gap-2">
         <div
-          className="grid grid-cols-2 gap-1 rounded-2xl border border-white/5 bg-white/[0.03] p-1.5"
+          className="flex-1 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1"
           role="tablist"
           aria-label="Espace de trading"
         >
@@ -1486,7 +1453,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
             role="tab"
             aria-selected={tradingTab === "auto"}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-black transition-all",
+              "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all active:scale-95",
               tradingTab === "auto"
                 ? "bg-primary text-black shadow-lg shadow-primary/20"
                 : "text-muted-foreground hover:text-foreground",
@@ -1499,7 +1466,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
             role="tab"
             aria-selected={tradingTab === "manual"}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-black transition-all",
+              "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all active:scale-95",
               tradingTab === "manual"
                 ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
                 : "text-muted-foreground hover:text-foreground",
@@ -1508,6 +1475,21 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
             <Zap className="h-3.5 w-3.5" /> Prise Directe
           </Link>
         </div>
+        {tradingTab === "auto" && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowAdvanced((v) => !v)}
+            aria-label={showAdvanced ? "Masquer les réglages" : "Afficher les réglages"}
+            className={cn(
+              "h-10 px-3 gap-1.5 rounded-2xl text-xs font-bold transition-all border-white/10 bg-white/[0.03] shrink-0",
+              showAdvanced && "border-primary/40 bg-primary/15 text-primary",
+            )}
+          >
+            <Settings2 className="h-4 w-4" />
+            <span>Réglages</span>
+          </Button>
+        )}
       </div>
 
       {/* Desktop: original header */}
@@ -1988,27 +1970,27 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
             {/* QUICK RISK CONTROLS (MANUAL MODE) — the open-positions list that used to
             live here was a duplicate of the one below (Suivi des Contrats &
             Positions), which now also carries the close-at-market action. */}
-            <div className="rounded-2xl border border-white/10 bg-neutral-900/80 p-5 space-y-4 backdrop-blur-md shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+            <div className="rounded-2xl border border-white/10 bg-neutral-900/80 p-3.5 sm:p-5 space-y-3 sm:space-y-4 backdrop-blur-md shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 border-b border-white/5 pb-2.5 sm:pb-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                    <h3 className="text-sm md:text-base font-black text-foreground uppercase tracking-wider">
+                    <h3 className="text-xs sm:text-sm md:text-base font-black text-foreground uppercase tracking-wider">
                       Réglages Rapides
                     </h3>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
                     Mise, Trailing Stop et Perte Max Jour — tes positions ouvertes sont suivies (et
                     clôturables) plus bas dans « Suivi des Contrats & Positions ».
                   </p>
                 </div>
               </div>
 
-              {/* Quick Risk Controls row */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-white/5 text-xs">
+              {/* Quick Risk Controls row — 3 compact columns on mobile too */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1 sm:pt-3 sm:border-t sm:border-white/5 text-xs">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-neutral-400">
-                    Mise par Ordre ($)
+                  <label className="block truncate text-[10px] font-bold uppercase text-neutral-400">
+                    Mise ($)
                   </label>
                   <input
                     type="number"
@@ -2016,12 +1998,12 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                     max={100}
                     value={forceStake}
                     onChange={(e) => setForceStake(Number(e.target.value))}
-                    className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 font-mono text-xs text-foreground outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-foreground outline-none"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-neutral-400">
-                    Trailing Stop (% / $)
+                  <label className="block truncate text-[10px] font-bold uppercase text-neutral-400">
+                    Trailing (%)
                   </label>
                   <input
                     type="number"
@@ -2036,12 +2018,12 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                       saveConfig(next, selectedPreset);
                       toast.success(`Trailing stop réglé à ${e.target.value}%`);
                     }}
-                    className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 font-mono text-xs text-foreground outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-foreground outline-none"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-neutral-400">
-                    Perte Max Jour ($)
+                  <label className="block truncate text-[10px] font-bold uppercase text-neutral-400">
+                    Stop Jour ($)
                   </label>
                   <input
                     type="number"
@@ -2055,7 +2037,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                       saveConfig(next, selectedPreset);
                       toast.success(`Perte max jour réglée à $${val}`);
                     }}
-                    className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 font-mono text-xs text-foreground outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-foreground outline-none"
                   />
                 </div>
               </div>
@@ -2360,7 +2342,6 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                           )}
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <Sparkles className="h-3 w-3 shrink-0" />
                             <span className="text-[10px] font-black truncate uppercase">
                               {manualOpportunity.directionLabel}
                             </span>
@@ -2394,7 +2375,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                             Signal IA · {manualOpportunity.symbol}
                           </div>
                           <div className="font-black uppercase tracking-wider flex items-center gap-1.5">
-                            <Sparkles className="h-3.5 w-3.5" /> {manualOpportunity.directionLabel}
+                            {manualOpportunity.directionLabel}
                           </div>
                           <div className="text-[10px] opacity-80">
                             24h Win-Rate : 78% de réussite
@@ -3254,8 +3235,8 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
             </aside>
           </div>
 
-          {/* Mobile: sticky bottom CTA bar */}
-          <div className="fixed bottom-[calc(54px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 lg:hidden">
+          {/* Mobile: sticky bottom CTA bar — sits cleanly above BottomNav (4rem = 64px) */}
+          <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 lg:hidden">
             <div className="mx-3 mb-2 rounded-xl border border-border/60 bg-card/95 backdrop-blur-lg shadow-2xl p-2.5">
               <div className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
@@ -3910,7 +3891,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
       {/* ── Mobile section switcher — sticky bottom bar with pill tabs.
           Desktop ignores this entirely. ── */}
       {advancedVisible && (
-        <div className="fixed bottom-16 left-1/2 z-40 -translate-x-1/2 md:hidden">
+        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 -translate-x-1/2 md:hidden">
           <div className="flex items-center gap-1 rounded-full border border-border/60 bg-card/90 p-1 shadow-2xl backdrop-blur-lg">
             {(
               [
@@ -4263,24 +4244,24 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
         {/* ── Config panel (collapsible + tabbed) ── */}
         <div className="glass-panel rounded-2xl overflow-hidden">
           <button
-            className="flex w-full items-center justify-between px-6 py-5 hover:bg-muted/10 transition-colors"
+            className="flex w-full items-center justify-between px-4 py-4 sm:px-6 sm:py-5 hover:bg-muted/10 transition-colors"
             onClick={() => setShowConfig((v) => !v)}
           >
-            <div className="flex items-center gap-2.5">
-              <Settings2 className="h-5 w-5 text-muted-foreground" />
-              <span className="text-base font-black uppercase tracking-wider text-neutral-200">
+            <div className="flex flex-wrap items-center gap-2">
+              <Settings2 className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-muted-foreground" />
+              <span className="text-sm sm:text-base font-black uppercase tracking-wider text-neutral-200">
                 Configuration
               </span>
               {cloudSelected?.enabled && (
-                <span className="text-xs text-muted-foreground bg-muted/30 rounded-md px-2.5 py-1 font-bold">
-                  S'applique au prochain redémarrage de l'auto-exécution
+                <span className="text-[10px] sm:text-xs text-muted-foreground bg-muted/30 rounded-md px-2 py-0.5 font-bold">
+                  S'applique au redémarrage
                 </span>
               )}
             </div>
             {showConfig ? (
-              <ChevronUp className="h-5 w-5 text-muted-foreground" />
+              <ChevronUp className="h-5 w-5 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronDown className="h-5 w-5 text-muted-foreground" />
+              <ChevronDown className="h-5 w-5 text-muted-foreground shrink-0" />
             )}
           </button>
 
@@ -4288,14 +4269,14 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
             <div className="border-t border-border/40">
               {/* Tab nav */}
               <div className="border-b border-border/40">
-                <div className="max-w-6xl mx-auto flex flex-col gap-4 px-6 pt-4 pb-4 sm:flex-row sm:items-center sm:gap-3 sm:pt-3 sm:pb-0">
-                  <div className="flex overflow-x-auto scrollbar-none gap-1.5 -mb-px">
+                <div className="max-w-6xl mx-auto flex flex-col gap-3 px-3.5 pt-3 pb-3 sm:px-6 sm:flex-row sm:items-center sm:gap-3 sm:pt-3 sm:pb-0">
+                  <div className="flex overflow-x-auto scrollbar-none gap-1 -mb-px">
                     {(
                       [
                         ["profiles", "Profils"],
                         ["params", "Paramètres"],
                         ["risk", "Risque & Sessions"],
-                        ["multiplier", "Moteur Multiplicateur"],
+                        ["multiplier", "Multiplicateur"],
                         ["backtest", "Backtest 30j"],
                       ] as const
                     ).map(([t, label]) => (
@@ -4303,7 +4284,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                         key={t}
                         onClick={() => setConfigTab(t)}
                         className={cn(
-                          "px-5 py-3.5 text-sm font-black uppercase tracking-wider rounded-t-lg transition-colors whitespace-nowrap border-b-2 sm:py-2.5",
+                          "px-3.5 py-2.5 sm:px-5 text-xs sm:text-sm font-black uppercase tracking-wider rounded-t-lg transition-colors whitespace-nowrap border-b-2",
                           configTab === t
                             ? "text-foreground border-primary bg-muted/20"
                             : "text-muted-foreground border-transparent hover:text-foreground",
@@ -4313,24 +4294,24 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
                       </button>
                     ))}
                   </div>
-                  <div className="flex items-center gap-2 sm:ml-auto pb-1 sm:pb-2.5 self-center w-full sm:w-auto">
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:ml-auto pb-0.5 sm:pb-2.5 self-center w-full sm:w-auto">
                     <Link
                       to="/backtest"
-                      className="flex items-center justify-center gap-2 rounded-xl bg-muted/20 text-muted-foreground hover:bg-muted/30 hover:text-foreground border border-border/40 transition-all font-black text-sm px-4 py-2 w-full sm:w-auto sm:text-xs sm:px-3 sm:py-1.5"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-muted/20 text-muted-foreground hover:bg-muted/30 hover:text-foreground border border-border/40 transition-all font-black text-xs px-3 py-2 w-full sm:w-auto sm:py-1.5"
                     >
-                      <FlaskConical className="h-4 w-4" /> Backtester →
+                      <FlaskConical className="h-3.5 w-3.5" /> Backtester →
                     </Link>
                     <button
                       onClick={() => setShowSavePreset(true)}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-primary/20 text-primary hover:bg-primary/30 border border-primary/20 transition-all font-black text-sm px-4 py-2 w-full sm:w-auto sm:text-xs sm:px-3 sm:py-1.5"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-primary/20 text-primary hover:bg-primary/30 border border-primary/20 transition-all font-black text-xs px-3 py-2 w-full sm:w-auto sm:py-1.5"
                     >
-                      <Save className="h-4 w-4" /> Sauvegarder config
+                      <Save className="h-3.5 w-3.5" /> Sauvegarder
                     </button>
                   </div>
                 </div>
               </div>
 
-              <div className="max-w-6xl mx-auto w-full p-5">
+              <div className="max-w-6xl mx-auto w-full p-3.5 sm:p-5">
                 {/* TAB: Profils */}
                 {configTab === "profiles" && (
                   <div className="space-y-4">

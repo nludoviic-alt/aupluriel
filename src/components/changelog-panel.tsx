@@ -2,7 +2,7 @@
 // seeded once from real git history) plus what's currently open or under
 // watch, and lets an admin log new items going forward.
 import { useCallback, useEffect, useState } from "react";
-import { Bug, Plus, Trash2, Wrench, Sparkles, Eye } from "lucide-react";
+import { Bug, Plus, Trash2, Wrench, Eye } from "lucide-react";
 import { CollapsibleBlock } from "@/components/collapsible-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,7 @@ interface ChangelogEntry {
 
 const TYPE_META: Record<EntryType, { label: string; icon: typeof Wrench; className: string }> = {
   fix: { label: "Bug corrigé", icon: Wrench, className: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" },
-  improvement: { label: "Amélioration", icon: Sparkles, className: "text-violet-400 bg-violet-500/10 border-violet-500/20" },
+  improvement: { label: "Amélioration", icon: Wrench, className: "text-violet-400 bg-violet-500/10 border-violet-500/20" },
   watch: { label: "À surveiller", icon: Eye, className: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
 };
 

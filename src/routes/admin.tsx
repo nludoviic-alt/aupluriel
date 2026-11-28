@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useMemo } from "react";
 import {
   ShieldCheck, Check, X, Trash2, Loader2, RefreshCw, KeyRound,
   ShieldOff, UserPlus, Dices, TrendingUp, TrendingDown, BookOpen,
-  BrainCircuit, Users, ShieldAlert, Award, Search, Key, RefreshCcw,
+  Users, ShieldAlert, Award, Search, Key, RefreshCcw,
   Mail, Ban, Copy, Send, Lightbulb, AlertTriangle, Pencil, StickyNote,
   Lock, ChevronRight, Activity,
 } from "lucide-react";
@@ -1786,12 +1786,9 @@ function AdminPage() {
           className="glass-panel border-white/[0.06] bg-[#0A0A0A]/50 backdrop-blur-xl rounded-2xl p-4 sm:p-5 space-y-4 hidden md:block"
           header={
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 shrink-0 flex items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.15)]">
-                <BrainCircuit className="h-4 w-4" />
-              </div>
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-foreground">Intelligence Partagée (Indicateurs Recalibrés)</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Formule adaptative du cerveau de trading partagé entre tous les utilisateurs.</p>
+                <h2 className="text-sm sm:text-base font-bold text-foreground">Pondération des Indicateurs</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">Formule adaptative partagée entre tous les utilisateurs.</p>
               </div>
             </div>
           }
@@ -2345,7 +2342,6 @@ function UserInsightsPanel({
     <div className="space-y-4 rounded-xl border border-white/[0.06] bg-white/[0.015] p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground/60">
-          <BrainCircuit className="h-4 w-4 text-violet-400" />
           Analyse & réglages
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-0.5">

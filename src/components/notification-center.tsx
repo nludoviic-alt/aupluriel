@@ -9,7 +9,6 @@ import {
   ShieldAlert,
   Activity,
   ChevronRight,
-  Sparkles,
   Inbox,
   ArrowLeft,
   ChevronLeft,
@@ -500,8 +499,8 @@ function getCategoryMeta(category: NotificationItem["category"]) {
       };
     case "signal":
       return {
-        label: "Signal IA",
-        icon: Sparkles,
+        label: "Signal",
+        icon: Activity,
         style: "border-purple-500/40 bg-purple-500/15 text-purple-400",
         borderClass: "border-l-purple-500/60",
         textClass: "text-purple-400",

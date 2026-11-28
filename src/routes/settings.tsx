@@ -15,7 +15,6 @@ import {
   UserCircle,
   Wifi,
   WifiOff,
-  Sparkles,
   ArrowUpRight,
   Send,
   Layers
@@ -1015,9 +1014,7 @@ function SettingsPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin text-neutral-950" /> Enregistrement...
               </>
             ) : (
-              <>
-                <Sparkles className="mr-2 h-4 w-4" /> Enregistrer toutes les modifications
-              </>
+              <>Enregistrer toutes les modifications</>
             )}
           </Button>
         </div>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, Check, X, Trash2, Loader2, RefreshCw, KeyRound,
   ShieldOff, Pencil, StickyNote, Dices, Crosshair, Zap,
-  TrendingUp, TrendingDown, BrainCircuit, AlertTriangle,
+  TrendingUp, TrendingDown, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -724,7 +724,7 @@ function UserProfilePage() {
       {/* ── Mini Journal Bot ── */}
       <div className="rounded-3xl border border-white/10 bg-neutral-900/60 p-5 backdrop-blur-xl shadow-xl space-y-3">
         <div className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-          <BrainCircuit className="h-4 w-4 text-cyan-400" /> Mini journal Bot — {PRESET_ICONS[profilePreset]} {presetLabels[profilePreset]}
+          Mini journal Bot — {PRESET_ICONS[profilePreset]} {presetLabels[profilePreset]}
         </div>
         {journalLoading ? (
           <div className="py-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-cyan-400" /></div>
@@ -865,7 +865,7 @@ function UserInsightsPanel({ insights, config, mode, onModeChange, onApply, appl
     <div className="space-y-4 rounded-3xl border border-white/10 bg-neutral-900/60 p-5 backdrop-blur-xl shadow-xl">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/5">
         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-violet-400">
-          <BrainCircuit className="h-4 w-4" /> Analyse & Conseils IA
+          Analyse & Conseils
         </div>
         <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
           {(["demo", "live"] as const).map((m) => (

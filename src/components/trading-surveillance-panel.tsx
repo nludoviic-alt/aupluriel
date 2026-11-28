@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Ban,
-  Bot,
-  BrainCircuit,
+  Activity,
   CheckCircle2,
   Database,
   PauseCircle,
@@ -154,7 +153,7 @@ export function TradingSurveillancePanel() {
                 ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
                 : "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
             )}>
-              <Bot className="h-4.5 w-4.5" />
+              <Activity className="h-4.5 w-4.5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-foreground">Surveillance trading</h2>
@@ -276,7 +275,6 @@ export function TradingSurveillancePanel() {
         {optimizer && (
           <div className="space-y-4 border-t border-white/[0.07] pt-5">
             <div className="flex items-center gap-2">
-              <BrainCircuit className="h-4 w-4 text-emerald-300" />
               <h3 className="text-sm font-bold text-foreground">Segments optimisés actifs</h3>
             </div>
             <div className="grid gap-x-6 lg:grid-cols-3">

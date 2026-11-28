@@ -54,36 +54,57 @@ export function AutoTraderStatusBar({
 
   if (isMobile) {
     return (
-      <div className="sticky top-3 z-30 rounded-2xl border border-white/10 bg-card/90 backdrop-blur-xl p-3.5 shadow-2xl shadow-black/30">
+      <div className="sticky top-[calc(5.25rem+env(safe-area-inset-top))] z-20 rounded-2xl border border-white/10 bg-card/95 backdrop-blur-xl p-3 shadow-2xl shadow-black/40">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black uppercase tracking-wider", statusTone)}>
-              <span className={cn("h-2.5 w-2.5 rounded-full", autoEnabled && autoRunning ? "animate-pulse bg-emerald-400" : autoEnabled ? "animate-pulse bg-amber-300" : "bg-muted-foreground")} />
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className={cn("inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wider shrink-0", statusTone)}>
+              <span className={cn("h-2 w-2 rounded-full", autoEnabled && autoRunning ? "animate-pulse bg-emerald-400" : autoEnabled ? "animate-pulse bg-amber-300" : "bg-muted-foreground")} />
               {statusLabel}
             </span>
-            <span className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-black text-foreground">
+            <span className="truncate rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-black text-foreground">
               {presetLabel}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-muted-foreground"
-          >
-            {expanded ? "Réduire" : "Détails"} <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onAuto}
+              disabled={cloudBusy}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-[11px] font-black uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50",
+                autoEnabled
+                  ? "border-rose-500/40 bg-rose-500/20 text-rose-200"
+                  : "border-emerald-500/50 bg-emerald-500/25 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.2)]",
+              )}
+            >
+              {cloudBusy ? <Activity className="h-3.5 w-3.5 animate-pulse" /> : <Power className="h-3.5 w-3.5" />}
+              <span>{autoEnabled ? "Pause" : "Activer"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-label={expanded ? "Réduire les détails" : "Afficher les détails"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-muted-foreground active:scale-95"
+            >
+              <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} />
+            </button>
+          </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/50 px-4 py-2.5">
+        <div className="mt-2.5 grid grid-cols-3 items-center gap-2 rounded-xl border border-white/10 bg-black/50 px-3 py-2">
           <div>
-            <div className="text-[11px] font-black uppercase tracking-wider text-muted-foreground/80">Solde</div>
-            <div className="font-mono text-base font-black text-foreground">{balance}</div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/80">Solde</div>
+            <div className="font-mono text-sm font-black text-foreground truncate">{balance}</div>
+          </div>
+          <div className="text-center border-x border-white/10 px-2">
+            <div className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/80">Win Rate</div>
+            <div className="font-mono text-sm font-black text-foreground">{winRate}</div>
           </div>
           <div className="text-right">
-            <div className="text-[11px] font-black uppercase tracking-wider text-muted-foreground/80">P&L Jour</div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/80">P&L Jour</div>
             <div
               className={cn(
-                "font-mono text-base font-black inline-block px-2 py-0.5 rounded-md",
+                "font-mono text-sm font-black inline-block px-1.5 py-0.5 rounded-md",
                 pnl >= 0 ? "text-emerald-300 bg-emerald-500/15" : "text-rose-300 bg-rose-500/15",
               )}
             >
@@ -93,13 +114,13 @@ export function AutoTraderStatusBar({
         </div>
 
         {blockReason && (
-          <div className="mt-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300">
+          <div className="mt-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300">
             Alerte Risque : {blockReason}
           </div>
         )}
 
         {expanded && (
-          <div className="mt-3 space-y-3">
+          <div className="mt-2.5 space-y-2.5 pt-2.5 border-t border-white/10">
             <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-black/50 p-1">
               {(["demo", "live"] as TradingMode[]).map((m) => (
                 <button
@@ -107,7 +128,7 @@ export function AutoTraderStatusBar({
                   type="button"
                   onClick={() => onModeChange(m)}
                   className={cn(
-                    "rounded-lg py-2 text-xs font-black uppercase tracking-wider transition-all",
+                    "rounded-lg py-1.5 text-xs font-black uppercase tracking-wider transition-all",
                     mode === m
                       ? m === "demo"
                         ? "bg-emerald-500/25 text-emerald-300 border border-emerald-500/30"
@@ -115,39 +136,21 @@ export function AutoTraderStatusBar({
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {m === "demo" ? "Démo" : "Réel"}
+                  {m === "demo" ? "Mode Démo" : "Mode Réel"}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-white/10 bg-black/40 p-2.5 text-center">
-                <div className="text-[11px] font-black uppercase text-muted-foreground/80">Marge</div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-white/10 bg-black/40 p-2 text-center">
+                <div className="text-[10px] font-black uppercase text-muted-foreground/80">Marge perte restante</div>
                 <div className="font-mono text-sm font-black text-foreground">${remainingLoss.toFixed(2)}</div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-black/40 p-2.5 text-center">
-                <div className="text-[11px] font-black uppercase text-muted-foreground/80">Win Rate</div>
-                <div className="font-mono text-sm font-black text-foreground">{winRate}</div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-black/40 p-2.5 text-center">
-                <div className="text-[11px] font-black uppercase text-muted-foreground/80">Ouverts</div>
+              <div className="rounded-xl border border-white/10 bg-black/40 p-2 text-center">
+                <div className="text-[10px] font-black uppercase text-muted-foreground/80">Positions ouvertes</div>
                 <div className="font-mono text-sm font-black text-cyan">{openTrades}</div>
               </div>
             </div>
-
-            <Button
-              onClick={onAuto}
-              disabled={cloudBusy}
-              className={cn(
-                "h-12 w-full gap-2 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md",
-                autoEnabled
-                  ? "border border-rose-500/40 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
-                  : "border border-emerald-500/50 bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/35 shadow-[0_0_15px_rgba(16,185,129,0.2)]",
-              )}
-            >
-              {cloudBusy ? <Activity className="h-4 w-4 animate-pulse" /> : <Power className="h-4 w-4" />}
-              {autoEnabled ? "Pause automatique" : "Activer l'Auto-Trader"}
-            </Button>
           </div>
         )}
       </div>

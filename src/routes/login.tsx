@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { api, setToken, TOKEN_KEY } from "@/lib/api";
+import { api, setToken } from "@/lib/api";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ 
@@ -24,21 +25,15 @@ interface AuthResponse {
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { user, refresh } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  // Check the existing authenticated session on mount.
+  // Redirect once the shared auth store has an authenticated user.
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) {
-      // Verify token is valid with a single check
-      api.get("/api/auth/me").then(() => {
-        navigate({ to: "/" });
-      }).catch(() => {
-        // Invalid token, stay on login
-        localStorage.removeItem(TOKEN_KEY);
-      });
+    if (user) {
+      navigate({ to: "/" });
     }
-  }, [navigate]);
+  }, [user, navigate]);
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState("");
@@ -55,6 +50,7 @@ function LoginPage() {
       });
       if (data.token && data.user) {
         setToken(data.token);
+        await refresh();
         toast.success(`Bienvenue, ${data.user.username} !`);
         navigate({ to: "/" });
       }

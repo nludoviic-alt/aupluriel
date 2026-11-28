@@ -456,16 +456,19 @@ export default function PortfolioPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Top Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/40 pb-4">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/40 pb-3.5 md:pb-4">
+        <div className="hidden md:block">
           <h1 className="text-xl md:text-2xl font-black tracking-tight">Suivi des Gains & Portfolio</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Tableau de bord de performance ventilé par <strong>Presets d'Exécution</strong> et par <strong>Marchés</strong>.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={loading} className="rounded-xl border-white/10 bg-white/[0.03]">
-          <RefreshCw className={cn("mr-1.5 h-4 w-4 text-primary", loading && "animate-spin")} />
-          Actualiser les données
+        <div className="md:hidden text-xs font-semibold text-muted-foreground">
+          Suivi des gains par preset & marché
+        </div>
+        <Button variant="outline" size="sm" onClick={refresh} disabled={loading} className="rounded-xl border-white/10 bg-white/[0.03] h-9">
+          <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5 text-primary", loading && "animate-spin")} />
+          Actualiser
         </Button>
       </div>
 
@@ -579,7 +582,65 @@ export default function PortfolioPage() {
           <span className="text-xs text-muted-foreground font-mono">{symbolStats.length} marchés enregistrés</span>
         </div>
 
-        <div className="glass-panel rounded-2xl overflow-hidden border border-white/10">
+        {/* Mobile: Stacked cards for market breakdown */}
+        <div className="md:hidden space-y-2.5">
+          {symbolStats.length === 0 ? (
+            <div className="glass-panel rounded-2xl p-6 text-center text-xs text-muted-foreground">
+              Aucune donnée de marché disponible pour le moment.
+            </div>
+          ) : (
+            symbolStats.map((sym) => {
+              const wr = sym.tradesCount > 0 ? (sym.wins / sym.tradesCount) * 100 : 0;
+              return (
+                <div key={sym.symbol} className="glass-panel rounded-2xl p-3.5 border border-white/10 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-sm text-foreground truncate">{sym.label}</div>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {Array.from(sym.presets).map((pKey) => {
+                          const meta = getPresetMeta(pKey);
+                          return (
+                            <span key={pKey} className={cn("text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border", meta.borderColor, meta.bgTone, meta.color)}>
+                              {meta.badge}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className={cn("font-mono font-black text-base", sym.netPnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                        {sym.netPnl >= 0 ? `+$${sym.netPnl.toFixed(2)}` : `-$${Math.abs(sym.netPnl).toFixed(2)}`}
+                      </div>
+                      <div className="text-[10px] font-mono text-muted-foreground">P&L Net</div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/5 text-[11px] font-mono">
+                    <div>
+                      <span className="block text-[9px] uppercase font-sans font-bold text-muted-foreground">Trades</span>
+                      <span className="font-bold text-foreground">{sym.tradesCount}</span>{" "}
+                      <span className="text-emerald-400">({sym.wins}W</span>/<span className="text-rose-400">{sym.losses}L)</span>
+                    </div>
+                    <div className="text-center">
+                      <span className="block text-[9px] uppercase font-sans font-bold text-muted-foreground">Win Rate</span>
+                      <span className={cn("font-bold", wr >= 60 ? "text-emerald-400" : wr >= 50 ? "text-amber-400" : "text-rose-400")}>
+                        {wr.toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[9px] uppercase font-sans font-bold text-muted-foreground">Gains / Pertes</span>
+                      <span className="text-emerald-400 font-bold">+${sym.totalWon.toFixed(0)}</span>
+                      <span className="text-muted-foreground">/</span>
+                      <span className="text-rose-400 font-bold">-${sym.totalLost.toFixed(0)}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop: Table */}
+        <div className="hidden md:block glass-panel rounded-2xl overflow-hidden border border-white/10">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-xs">
             <thead className="bg-muted/20 uppercase tracking-wider font-bold text-muted-foreground text-[10px]">
@@ -681,7 +742,74 @@ export default function PortfolioPage() {
             </span>
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile: Stacked cards for open positions */}
+        <div className="md:hidden divide-y divide-border/40">
+          {positions.length === 0 && (
+            <div className="px-4 py-8 text-center text-xs text-muted-foreground">
+              {ready ? "Aucune position ouverte actuellement" : noToken ? "Token requis" : "Chargement…"}
+            </div>
+          )}
+          {positions.map((p) => {
+            const isUp = p.contractType === "CALL" || p.contractType === "MULTUP";
+            return (
+              <div key={p.contractId} className="p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold text-sm text-foreground truncate">{symbolLabel(p.symbol)}</span>
+                    <span
+                      className={cn(
+                        "rounded-md px-2 py-0.5 text-[10px] font-bold shrink-0",
+                        isUp
+                          ? "bg-[color:var(--bull)]/10 text-[color:var(--bull)]"
+                          : "bg-[color:var(--bear)]/10 text-[color:var(--bear)]",
+                      )}
+                    >
+                      {isUp ? "▲" : "▼"} {p.contractType}
+                    </span>
+                  </div>
+                  <span
+                    className={cn(
+                      "font-mono font-black text-sm shrink-0",
+                      p.profit >= 0 ? "text-[color:var(--bull)]" : "text-[color:var(--bear)]",
+                    )}
+                  >
+                    {p.profit >= 0 ? "+" : ""}${p.profit.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-3 font-mono">
+                    <span>Mise: <strong className="text-foreground">${p.buyPrice.toFixed(2)}</strong></span>
+                    <span>Spot: <strong className="text-foreground">{p.currentSpot > 0 ? p.currentSpot.toFixed(p.symbol && p.symbol.startsWith("frx") ? 5 : 2) : "—"}</strong></span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono">
+                      <Clock className="h-3 w-3" />
+                      <TimeLeft expiry={p.dateExpiry} />
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: "Fermer la position ?",
+                          description: `Vendre ${symbolLabel(p.symbol)} (${p.contractType}) maintenant au prix du marché. P&L actuel : ${p.profit >= 0 ? "+" : ""}${p.profit.toFixed(2)}.`,
+                          confirmLabel: "Fermer",
+                          danger: p.profit < 0,
+                        });
+                        if (ok) close(p.contractId);
+                      }}
+                      className="h-7 px-2.5 text-[11px] font-bold border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                    >
+                      Fermer
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[580px]">
           <thead className="bg-muted/20 text-xs font-semibold text-muted-foreground">
             <tr>
@@ -868,7 +996,61 @@ export default function PortfolioPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile: Compact cards for closed trades */}
+        <div className="md:hidden divide-y divide-border/40">
+          {filteredBotTrades.length === 0 && (
+            <div className="px-4 py-8 text-center text-xs text-muted-foreground">
+              Aucun trade ne correspond aux filtres sélectionnés.
+            </div>
+          )}
+          {filteredBotTrades.slice(0, 50).map((t) => {
+            const meta = getPresetMeta(t.preset);
+            const isWin = t.status === "won" || t.profit > 0;
+            const isUp = t.direction === "CALL" || t.direction === "MULTUP";
+            return (
+              <div key={t.id} className="p-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-xs text-foreground truncate">{symbolLabel(t.symbol)}</span>
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0.5 text-[9px] font-bold shrink-0",
+                        isUp
+                          ? "bg-[color:var(--bull)]/10 text-[color:var(--bull)]"
+                          : "bg-[color:var(--bear)]/10 text-[color:var(--bear)]",
+                      )}
+                    >
+                      {isUp ? "▲" : "▼"} {t.direction}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                    <span className={cn("text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border", meta.borderColor, meta.bgTone, meta.color)}>
+                      {meta.badge}
+                    </span>
+                    <span className="font-mono">Mise ${t.stake.toFixed(2)}</span>
+                    <span>•</span>
+                    <span>
+                      {new Date(t.time).toLocaleTimeString("fr-FR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                </div>
+                <div
+                  className={cn(
+                    "font-mono font-black text-sm shrink-0",
+                    isWin ? "text-emerald-400" : "text-rose-400",
+                  )}
+                >
+                  {isWin ? "+" : ""}${t.profit.toFixed(2)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[600px] text-xs font-mono">
           <thead className="bg-muted/20 text-[10px] uppercase tracking-wider text-muted-foreground font-sans font-bold">
             <tr>

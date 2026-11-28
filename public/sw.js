@@ -16,7 +16,7 @@
 // flash then vanish once /api/bot answers). Bump evicts every stale cache; paired
 // with the controllerchange auto-reload in __root.tsx so the visible page updates
 // without a manual hard-refresh.
-const CACHE_NAME = 'lio23-v6';
+const CACHE_NAME = 'lio23-v7';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',
@@ -120,5 +120,20 @@ self.addEventListener('notificationclick', (event) => {
       if (existing) return existing.navigate(target).then(() => existing.focus()).catch(() => clients.openWindow(target));
       return clients.openWindow(target);
     })
+  );
+});
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const options = (event.oldSubscription && event.oldSubscription.options) || { userVisibleOnly: true };
+        await self.registration.pushManager.subscribe(options);
+      } catch (_) {}
+      const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windows) {
+        client.postMessage({ type: 'RESYNC_PUSH_SUBSCRIPTION' });
+      }
+    })()
   );
 });

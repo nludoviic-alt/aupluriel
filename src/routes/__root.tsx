@@ -424,8 +424,8 @@ function RootComponent() {
               {/* Divider between nav controls and page title (desktop only) */}
               <div className="hidden md:block h-9 w-px shrink-0 bg-gradient-to-b from-transparent via-white/10 to-transparent" />
 
-              {/* Page title */}
-              <div className="flex min-w-0 flex-1 items-center gap-3">
+              {/* Page title — hidden on mobile so the balance and LIVE/DEMO badges have full breathing room without truncating "Au..." */}
+              <div className="hidden md:flex min-w-0 flex-1 items-center gap-3">
                 <div className="flex h-10 w-10 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-orange-500/15 via-white/[0.02] to-amber-500/10 text-orange-300 shadow-inner shadow-black/30">
                   <PageIcon className="h-5 w-5" />
                 </div>
@@ -445,7 +445,7 @@ function RootComponent() {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2 md:gap-2.5">
+              <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-2.5">
                 {/* Market alert indicator — redundant with the full-detail banner
                     shown below the header on every page when hasAlerts, so it's
                     desktop-only to keep the mobile title from being crowded out. */}

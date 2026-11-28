@@ -170,6 +170,104 @@ export function isInTradingSession(
 }
 
 /**
+ * Audit production (1 091 trades fermés) : les 5 créneaux UTC ci-dessous
+ * concentrent -286.09$ de pertes nettes avec un Profit Factor entre 0.29 et 0.52
+ * (03h: -$45.97 PF 0.34, 04h: -$59.62 PF 0.51, 07h: -$29.51 PF 0.62,
+ *  08h: -$50.02 PF 0.46, 16h: -$50.96 PF 0.29).
+ * Bloquer ces 5 heures s'applique aussi aux indices synthétiques 24/7 lorsque
+ * hourlyEdgeFilter est activé sur le preset.
+ */
+export const TOXIC_UTC_HOURS: readonly number[] = [3, 4, 7, 8, 16];
+
+export function isToxicUtcHour(hourUtc: number): { blocked: boolean; reason?: string } {
+  if (TOXIC_UTC_HOURS.includes(hourUtc)) {
+    return {
+      blocked: true,
+      reason: `Créneau horaire toxique bloqué (${String(hourUtc).padStart(2, "0")}h UTC — PF historique < 0.65)`,
+    };
+  }
+  return { blocked: false };
+}
+
+/**
+ * Coffre-Fort Journalier (Daily Profit Vault & Ratchet) — Objectif +50$/jour :
+ * - À partir de +25$ de pic journalier : plancher verrouillé à +15$ acquis.
+ * - À partir de +40$ de pic journalier : plancher verrouillé à +30$ acquis.
+ * - À partir de +50$ (ou targetUsd) : objectif journalier atteint, verrouillage complet jusqu'à 00:00 UTC.
+ */
+export interface DailyProfitVaultVerdict {
+  locked: boolean;
+  reason?: string;
+  tier: "NONE" | "RATCHET_15" | "RATCHET_30" | "TARGET_REACHED";
+  floorUsd: number | null;
+  targetUsd: number;
+}
+
+export function evaluateDailyProfitVault(
+  currentDailyPnl: number,
+  peakDailyPnl: number,
+  targetUsd = 50,
+): DailyProfitVaultVerdict {
+  const effectiveTarget = targetUsd > 0 ? targetUsd : 50;
+  const effectivePeak = Math.max(currentDailyPnl, peakDailyPnl);
+
+  if (currentDailyPnl >= effectiveTarget) {
+    return {
+      locked: true,
+      tier: "TARGET_REACHED",
+      floorUsd: effectiveTarget,
+      targetUsd: effectiveTarget,
+      reason: `🎯 Objectif journalier atteint (+$${currentDailyPnl.toFixed(2)} / +$${effectiveTarget.toFixed(2)}) — gains verrouillés jusqu'à 00:00 UTC`,
+    };
+  }
+
+  if (effectivePeak >= 40) {
+    const floorUsd = 30;
+    if (currentDailyPnl <= floorUsd) {
+      return {
+        locked: true,
+        tier: "RATCHET_30",
+        floorUsd,
+        targetUsd: effectiveTarget,
+        reason: `🔒 Coffre-Fort Journalier : pic +$${effectivePeak.toFixed(2)} -> plancher +$${floorUsd.toFixed(2)} touché (+$${currentDailyPnl.toFixed(2)} sécurisés jusqu'à 00:00 UTC)`,
+      };
+    }
+    return {
+      locked: false,
+      tier: "RATCHET_30",
+      floorUsd,
+      targetUsd: effectiveTarget,
+    };
+  }
+
+  if (effectivePeak >= 25) {
+    const floorUsd = 15;
+    if (currentDailyPnl <= floorUsd) {
+      return {
+        locked: true,
+        tier: "RATCHET_15",
+        floorUsd,
+        targetUsd: effectiveTarget,
+        reason: `🔒 Coffre-Fort Journalier : pic +$${effectivePeak.toFixed(2)} -> plancher +$${floorUsd.toFixed(2)} touché (+$${currentDailyPnl.toFixed(2)} sécurisés jusqu'à 00:00 UTC)`,
+      };
+    }
+    return {
+      locked: false,
+      tier: "RATCHET_15",
+      floorUsd,
+      targetUsd: effectiveTarget,
+    };
+  }
+
+  return {
+    locked: false,
+    tier: "NONE",
+    floorUsd: null,
+    targetUsd: effectiveTarget,
+  };
+}
+
+/**
  * Filtre granulaire SYMBOL + STRATEGY + HOUR_UTC.
  * Ne bloque JAMAIS un symbole ou un synthétique de manière globale/aveugle.
  * Exige un échantillon statistique suffisant (sample >= 30 trades sur ce combiné exact)
