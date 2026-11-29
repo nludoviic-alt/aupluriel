@@ -37,7 +37,7 @@ export const Route = createFileRoute("/opportunities")({
 type Decision = "take" | "wait" | "avoid";
 // liquidity/gold/liquidityv2/goldv2 retired 2026-08-14 — see
 // archive/oanda-gold-2026-08-14/README.md.
-type Preset = "default" | "boom" | "boom900" | "vol75" | "rb100" | "crash" | "crash500" | "scalping" | "crash900" | "boomv2" | "scalpingv2";
+type Preset = "default" | "boom" | "boom900" | "vol75" | "rb100" | "crash" | "crash500" | "scalping" | "gold" | "crash900" | "boomv2" | "scalpingv2";
 
 interface OpportunityItem {
   id: string;
@@ -121,6 +121,7 @@ const PRESET_STYLE: Record<Preset, string> = {
   crash: "border-amber-500/30 bg-amber-500/10 text-amber-300",
   crash500: "border-red-500/30 bg-red-500/10 text-red-300",
   scalping: "border-blue-500/30 bg-blue-500/10 text-blue-300",
+  gold: "border-amber-500/30 bg-amber-500/10 text-amber-300",
   crash900: "border-rose-500/30 bg-rose-500/10 text-rose-300",
   boomv2: "border-orange-400/30 bg-orange-400/10 text-orange-200",
   scalpingv2: "border-indigo-500/30 bg-indigo-500/10 text-indigo-300",

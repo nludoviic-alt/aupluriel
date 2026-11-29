@@ -141,9 +141,9 @@ export const Route = createFileRoute("/api/admin/user-config")({
         // to disable it.
         if (isGoldPreset(body.preset)) {
           config.newsFilter = true;
-          config.broker = "oanda";
-          config.enableOanda = true;
-          config.enableDeriv = false;
+          config.broker = body.preset === "gold" ? "deriv" : "oanda";
+          config.enableOanda = body.preset !== "gold";
+          config.enableDeriv = body.preset === "gold";
           config.instrumentType = "multiplier";
         }
 

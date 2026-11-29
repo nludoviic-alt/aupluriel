@@ -31,7 +31,6 @@ export const DISABLED_TRADING_SYMBOLS = new Set([
   "BOOM900",
   "BOOM1000",
   "CRASH500",
-  "frxXAUUSD",
   "OTC_GDAXI",
 ]);
 

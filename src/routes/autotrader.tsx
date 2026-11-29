@@ -151,7 +151,7 @@ const presetLabels: Record<PresetKey, string> = {
   crash: "Crash 900",
   crash500: "Crash500 (Désactivé)",
   scalping: "Scalping",
-  gold: "Or (Exclu)",
+  gold: "Gold (XAU/USD)",
   liquidity: "Gold Liquidity (Exclu)",
   crash900: "Crash900 (Exclu)",
   boomv2: "Boom V2",
@@ -200,7 +200,11 @@ const PRESET_PRESENTATION: Record<
     experimental: true,
   },
   scalping: { market: "BOOM900", description: "M1/M5 · stratégie distincte", experimental: true },
-  gold: { market: "frxXAUUSD (Exclu)", description: "Désactivé suite à audit (-37.46$)" },
+  gold: {
+    market: "GOLD (XAU/USD) uniquement",
+    description: "Démo · Trend Pullback H1→M1 · Multiplier x20",
+    experimental: true,
+  },
   liquidity: { market: "frxXAUUSD (Exclu)", description: "Désactivé suite à audit (-37.46$)" },
   crash900: { market: "CRASH900 (Exclu)", description: "Exclu suite à audit (-43.63$)", experimental: true },
   boomv2: { market: "BOOM900", description: "Démo · exposition contrôlée", experimental: true },
@@ -284,8 +288,8 @@ const PRESET_META_MAP: Record<
     bgTone: "bg-lime-500/10",
   },
   gold: {
-    label: "Or (Exclu)",
-    badge: "❌ Or Exclu",
+    label: "Gold (XAU/USD)",
+    badge: "🥇 Gold (XAU/USD)",
     color: "text-amber-300",
     borderColor: "border-amber-500/30",
     bgTone: "bg-amber-500/10",
@@ -344,7 +348,7 @@ function formatConfiguredMarkets(symbols: string[] | undefined, fallback: string
 /** Tab order on screen. The admin's mobile whitelist is filtered THROUGH this
  * list rather than used directly, so tabs always appear in the same order
  * regardless of the order they were enabled in /admin. */
-const PRESET_ORDER = ["vol75", "flux24", "crash", "scalping"] as const;
+const PRESET_ORDER = ["vol75", "flux24", "crash", "scalping", "gold"] as const;
 
 type OpportunityDecision = "take" | "wait" | "avoid";
 interface OpportunityItem {
@@ -391,7 +395,7 @@ function loadConfig(preset?: string): AutoTraderConfig {
     };
     // A stale mode:"simulation" saved before that option was removed would
     // otherwise load as a literal string the rest of the app can't handle.
-    if (preset === "crash") cfg.mode = "demo";
+    if (preset === "crash" || preset === "gold") cfg.mode = "demo";
     if ((cfg.mode as string) !== "demo" && (cfg.mode as string) !== "live") cfg.mode = "demo";
     return cfg;
   } catch {
@@ -917,8 +921,8 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
   }
 
   async function changeTradingMode(mode: TradingMode) {
-    if (selectedPreset === "crash" && mode !== "demo") {
-      toast.error("Crash900 est limité à la validation en démo.");
+    if ((selectedPreset === "crash" || selectedPreset === "gold") && mode !== "demo") {
+      toast.error(`${presetLabels[selectedPreset]} est limité à la validation en démo.`);
       return;
     }
     if (mode === config.mode) return;
@@ -1697,7 +1701,7 @@ export function AutoTraderPage({ defaultTab = "auto" }: { defaultTab?: "auto" | 
         onSelectPreset={selectPresetView}
       />
 
-      {shownPresets.some((p) => p !== "crash" && p !== "vol75") && (
+      {shownPresets.some((p) => p !== "crash" && p !== "vol75" && p !== "gold") && (
       <section
         aria-label="Choisir une stratégie"
         className="scroll-mt-[220px] space-y-2.5 lg:scroll-mt-[90px]"

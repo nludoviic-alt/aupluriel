@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CRASH_PRESET, VOL75_PRESET, type AutoTraderConfig } from "@/lib/autotrader";
+import { CRASH_PRESET, GOLD_PRESET, VOL75_PRESET, type AutoTraderConfig } from "@/lib/autotrader";
 
 interface ScanItem {
   symbol: string;
@@ -42,7 +42,7 @@ interface PresetState {
   trades?: any[];
 }
 
-type CockpitPresetKey = "crash" | "vol75";
+type CockpitPresetKey = "crash" | "vol75" | "gold";
 
 interface LiveScannerRadarCockpitProps {
   cloudPresets?: Record<string, PresetState> | null;
@@ -88,6 +88,18 @@ const COCKPIT_PRESETS: {
     text: "text-purple-400",
     chip: "border-purple-500/30 bg-purple-500/10",
     selected: "border-purple-500/50 bg-purple-500/[0.06]",
+  },
+  {
+    key: "gold",
+    name: "Gold (XAU/USD)",
+    symbol: "frxXAUUSD",
+    Icon: Coins,
+    ScanIcon: TrendingUp,
+    idleNote: "Trend Pullback H1→M15→M5→M1 · Multiplier x20",
+    defaults: GOLD_PRESET,
+    text: "text-amber-300",
+    chip: "border-amber-500/30 bg-amber-500/10",
+    selected: "border-amber-500/50 bg-amber-500/[0.06]",
   },
 ];
 
@@ -167,11 +179,13 @@ function describeConfig(cfg: Partial<AutoTraderConfig>) {
       {
         label: "TP / SL",
         value:
-          tpPct == null || slPct == null
-            ? "—"
-            : percentStake
+          tpPct != null && slPct != null
+            ? percentStake
               ? `+${tpPct}% / -${slPct}% mise`
-              : `+${usd((stakeUsd * tpPct) / 100)} / -${usd((stakeUsd * slPct) / 100)}`,
+              : `+${usd((stakeUsd * tpPct) / 100)} / -${usd((stakeUsd * slPct) / 100)}`
+            : cfg.atrStopMode
+              ? `ATR ${cfg.atrStopMultiple ?? 1}x / ${cfg.riskRewardRatio ?? 2}R`
+              : "—",
       },
       {
         label: "Stop Jour",

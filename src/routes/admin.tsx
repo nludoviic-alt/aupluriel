@@ -223,7 +223,7 @@ const presetLabels = {
   crash500: "Crash500 (Désactivé)",
   scalping: "Scalping",
   liquidity: "GOLD (EXCLU)",
-  gold: "GOLD (EXCLU)",
+  gold: "Gold (XAU/USD)",
   crash900: "Crash900 (Exclu)",
   boomv2: "Boom V2",
   scalpingv2: "Scalping V2",
@@ -236,6 +236,7 @@ type PresetKey = keyof typeof presetLabels;
 const PRESET_KEYS: readonly PresetKey[] = [
   "crash",
   "vol75",
+  "gold",
 ];
 
 const MAX_VISIBLE_PRESETS = PRESET_KEYS.length;
@@ -252,7 +253,7 @@ const presetCardStyles: Record<PresetKey, { on: string; dot: string; icon: strin
   crash500: { on: "border-violet-500/40 bg-violet-500/[0.10]", dot: "bg-violet-500", icon: "❌", desc: "Crash 500 (Désactivé -59.27$)" },
   scalping: { on: "border-cyan-500/40 bg-cyan-500/[0.10]", dot: "bg-cyan-500", icon: "⏱️", desc: "Boom 900 Scalping M1/M5" },
   liquidity: { on: "border-fuchsia-500/40 bg-fuchsia-500/[0.10]", dot: "bg-fuchsia-500", icon: "❌", desc: "Or (Exclu -37.46$)" },
-  gold: { on: "border-lime-500/40 bg-lime-500/[0.10]", dot: "bg-lime-500", icon: "❌", desc: "Or (Exclu -37.46$)" },
+  gold: { on: "border-amber-500/40 bg-amber-500/[0.10]", dot: "bg-amber-500", icon: "🥇", desc: "Gold (XAU/USD) Trend Pullback x20" },
   crash900: { on: "border-orange-500/40 bg-orange-500/[0.10]", dot: "bg-orange-500", icon: "❌", desc: "Crash 900 (Exclu -43.63$)" },
   boomv2: { on: "border-sky-500/40 bg-sky-500/[0.10]", dot: "bg-sky-500", icon: "⚡", desc: "Boom V2 Exposition Contrôlée" },
   scalpingv2: { on: "border-indigo-500/40 bg-indigo-500/[0.10]", dot: "bg-indigo-500", icon: "🎯", desc: "Scalping V2 Spike Hunter" },

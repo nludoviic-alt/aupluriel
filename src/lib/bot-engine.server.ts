@@ -230,8 +230,24 @@ function isGoldPreset(preset: Preset): boolean {
   );
 }
 
-/** Gold engines never inherit a legacy Deriv configuration on restore. */
-function lockGoldOanda(config: AutoTraderConfig): AutoTraderConfig {
+/** Legacy OANDA-only Gold presets (`goldv2`, `liquidity`, `liquidityv2`). */
+function isLegacyOandaGoldPreset(preset: Preset): boolean {
+  return preset === "goldv2" || preset === "liquidity" || preset === "liquidityv2";
+}
+
+/** Gold (`gold`) runs on Deriv Multiplier in Demo with mandatory newsFilter. */
+function lockGoldConfig(preset: Preset, config: AutoTraderConfig): AutoTraderConfig {
+  if (preset === "gold") {
+    return {
+      ...config,
+      mode: "demo",
+      broker: "deriv",
+      enableDeriv: true,
+      enableOanda: false,
+      instrumentType: "multiplier",
+      newsFilter: true,
+    };
+  }
   return {
     ...config,
     mode: "demo",
@@ -283,13 +299,14 @@ export const ACTIVE_PRESETS: readonly Preset[] = [
   "vol75",
   "flux24",
   "scalping",
+  "gold",
 ];
 
 /** Preset shown in the user-facing AutoTrader and Portfolio surfaces.
  * This is deliberately separate from ACTIVE_PRESETS: historical data and
  * existing engine state remain available to risk/admin tooling, while the
  * product UI presents only the strategy currently under evaluation. */
-export const USER_VISIBLE_PRESETS: readonly Preset[] = ["vol75", "flux24", "crash", "scalping"];
+export const USER_VISIBLE_PRESETS: readonly Preset[] = ["vol75", "flux24", "crash", "scalping", "gold"];
 
 // These strategies are intentionally single-market. Persisted configurations
 // from before their separation must never be able to merge them back together.
@@ -303,12 +320,12 @@ const LOCKED_PRESET_SYMBOLS: Partial<Record<Preset, readonly string[]>> = {
   crash: ["CRASH900"],
   crash500: ["CRASH500"],
   liquidity: ["frxEURGBP"],
-  gold: ["frxEURGBP"],
+  gold: ["frxXAUUSD"],
   goldv2: ["frxEURGBP"],
 };
 
 export function lockPresetSymbols(preset: Preset, config: AutoTraderConfig): AutoTraderConfig {
-  if (preset === "crash" || preset === "flux24") config = { ...config, mode: "demo" };
+  if (preset === "crash" || preset === "flux24" || preset === "gold") config = { ...config, mode: "demo" };
   const symbols = LOCKED_PRESET_SYMBOLS[preset];
   return symbols
     ? { ...config, symbolMode: "watchlist", symbols: [...symbols], excludedSymbols: [] }
@@ -330,7 +347,7 @@ const PRESET_LABEL: Record<Preset, string> = {
   crash500: "Crash500 (Désactivé)",
   scalping: "Scalping",
   liquidity: "GOLD (EXCLU)",
-  gold: "GOLD (EXCLU)",
+  gold: "Gold (XAU/USD) — démo",
   crash900: "Crash900 (Exclu)",
   boomv2: "Boom V2 — contrôlé",
   scalpingv2: "Scalping V2 — Spike Hunter",
@@ -1090,10 +1107,10 @@ export function loadBotConfig(userId: number, preset: Preset): AutoTraderConfig 
     }
     if (!Array.isArray(merged.excludedSymbols))
       merged.excludedSymbols = DEFAULT_CONFIG.excludedSymbols;
-    return lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldOanda(merged) : merged);
+    return lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldConfig(preset, merged) : merged);
   } catch {
     const fallback = { ...DEFAULT_CONFIG };
-    return lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldOanda(fallback) : fallback);
+    return lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldConfig(preset, fallback) : fallback);
   }
 }
 
@@ -1503,7 +1520,7 @@ class ServerBotEngine {
         } catch {
           /* never break reconcile */
         }
-      } else if (isOandaSymbol(log.symbol) && this.oandaConn) {
+      } else if (this.config.broker === "oanda" && isOandaSymbol(log.symbol) && this.oandaConn) {
         // OANDA has no Deriv profit-table record. Reattach using the real
         // trade id stored in contract_id, and recover the live unit size for
         // partial/maximum-hold closes.
@@ -2690,7 +2707,7 @@ class ServerBotEngine {
       if (isBinanceSymbol(symbol) && this.binanceConn) {
         return fetchBinanceCandles(symbol, granularity, count);
       }
-      if (isOandaSymbol(symbol) && this.oandaConn) {
+      if (config.broker === "oanda" && isOandaSymbol(symbol) && this.oandaConn) {
         return fetchOandaCandles(
           symbol,
           granularity,
@@ -2753,14 +2770,14 @@ class ServerBotEngine {
         scanResults.push({ symbol, action: "session-closed", note: "Binance désactivé" });
         continue;
       }
-      if (isOandaSymbol(symbol) && !(this.config.enableOanda ?? true)) {
+      if (config.broker === "oanda" && isOandaSymbol(symbol) && !(this.config.enableOanda ?? true)) {
         scanResults.push({ symbol, action: "session-closed", note: "OANDA désactivé" });
         continue;
       }
       if (
         !isKrakenSymbol(symbol) &&
         !isBinanceSymbol(symbol) &&
-        !isOandaSymbol(symbol) &&
+        !(config.broker === "oanda" && isOandaSymbol(symbol)) &&
         !(this.config.enableDeriv ?? true)
       ) {
         scanResults.push({ symbol, action: "session-closed", note: "Deriv désactivé" });
@@ -4790,7 +4807,7 @@ export function updateConfigForUser(
   changedBy?: number,
   source?: ConfigChangeSource,
 ): void {
-  config = lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldOanda(config) : config);
+  config = lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldConfig(preset, config) : config);
   const db = getDb();
   const oldRow = db
     .prepare("SELECT enabled, config FROM bot_state WHERE user_id = ? AND preset = ?")
@@ -4995,7 +5012,7 @@ export async function startBotForUser(
 ): Promise<void> {
   if (!ACTIVE_PRESETS.includes(preset))
     throw new Error("Ce preset est désactivé et ne peut plus être démarré.");
-  config = lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldOanda(config) : config);
+  config = lockPresetSymbols(preset, isGoldPreset(preset) ? lockGoldConfig(preset, config) : config);
   const saved = loadBotConfig(userId, preset);
   const approvalStrategyVersion =
     preset === "rb100"
@@ -5078,8 +5095,8 @@ export async function startBotForUser(
   // hard start failure rather than an execution fallback.
   if (isGoldPreset(preset)) {
     if (config.mode !== "demo") throw new Error("Les presets Gold sont limités au mode Démo.");
-    if (config.broker !== "oanda" || !oandaConn || !settings?.oanda_is_practice) {
-      throw new Error("Les presets Gold exigent un compte OANDA Practice configuré et activé.");
+    if (isLegacyOandaGoldPreset(preset) && (config.broker !== "oanda" || !oandaConn || !settings?.oanda_is_practice)) {
+      throw new Error("Les presets Gold OANDA exigent un compte OANDA Practice configuré et activé.");
     }
   }
 

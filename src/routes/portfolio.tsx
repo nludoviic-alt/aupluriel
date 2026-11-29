@@ -131,11 +131,11 @@ const PRESET_META_MAP: Record<PresetCategoryKey, PresetMeta> = {
     bgTone: "bg-fuchsia-500/10",
   },
   gold: {
-    label: "Or (Exclu)",
-    badge: "❌ Or Exclu",
-    color: "text-lime-300",
-    borderColor: "border-lime-500/30",
-    bgTone: "bg-lime-500/10",
+    label: "Gold (XAU/USD)",
+    badge: "🥇 Gold (XAU/USD)",
+    color: "text-amber-300",
+    borderColor: "border-amber-500/30",
+    bgTone: "bg-amber-500/10",
   },
   crash900: {
     label: "Crash900 (Exclu)",

@@ -80,7 +80,7 @@ const presetLabels = {
   crash500: "Crash500 (Désactivé)",
   scalping: "Scalping",
   liquidity: "GOLD (EXCLU)",
-  gold: "GOLD (EXCLU)",
+  gold: "Gold (XAU/USD)",
   crash900: "Crash900 (Exclu)",
   boomv2: "Boom V2",
   scalpingv2: "Scalping V2",

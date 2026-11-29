@@ -103,7 +103,7 @@ export interface OpportunitiesResponse {
 // they're retired (ACTIVE_PRESETS gate) and can never start, so scanning
 // them would surface an opportunity card the user can never act on.
 const PRESETS: Preset[] = (
-  ["boom", "vol75", "rb100", "crash", "default"] as const
+  ["boom", "vol75", "rb100", "crash", "gold", "default"] as const
 ).filter((p) => ACTIVE_PRESETS.includes(p));
 const PRESET_LABEL: Record<Preset, string> = {
   default: "Multi",
@@ -117,7 +117,7 @@ const PRESET_LABEL: Record<Preset, string> = {
   crash500: "Crash500 (Désactivé)",
   scalping: "Scalping",
   liquidity: "Or (Exclu)",
-  gold: "Or (Exclu)",
+  gold: "Gold (XAU/USD)",
   crash900: "Crash900 (Exclu)",
   boomv2: "Boom V2 — contrôlé",
   scalpingv2: "Scalping V2 — Spike Hunter",
@@ -498,9 +498,9 @@ async function analyzePresetSymbol(userId: number, preset: Preset, symbol: strin
       confidence: analysis.confidence,
       agreement: analysis.agreement,
       risk: riskLevelFor(analysis, stats),
-      mode: "manual",
+      mode: decision === "take" ? "demo" : "manual",
       instrument,
-      durationMinutes: 30,
+      durationMinutes: 0,
       takeProfitUsd: null,
       stopLossUsd: null,
       reasons: signal ? [signal.reason] : ["Aucun setup trend-following confirmé sur l'or."],

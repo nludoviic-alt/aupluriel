@@ -820,12 +820,11 @@ export const GOLD_PRESET: Partial<AutoTraderConfig> = {
   excludedSymbols: [],
   // Position, not binary: the strategy has an ATR stop and R-multiple targets.
   instrumentType: "multiplier",
-  broker: "oanda",
-  enableOanda: true,
+  broker: "deriv",
+  enableDeriv: true,
+  enableOanda: false,
   stakeUsd: 1,
-  stakeMode: "percent",
-  // The engine derives the stake from 0.25% of balance and the ATR stop;
-  // this is retained as the explicit risk declaration, not as a stake %.
+  stakeMode: "fixed",
   stakePercent: 0.25,
   durationMinutes: 0,
   minConfidence: 85,
@@ -842,7 +841,8 @@ export const GOLD_PRESET: Partial<AutoTraderConfig> = {
   maxHoldMinutes: 240,
   maxDailyLossUsd: 3,
   maxTradesPerDay: 3,
-  maxConsecutiveLosses: 3,
+  maxConsecutiveLosses: 2,
+  cooldownMinutes: 30,
   maxSimultaneousTrades: 1,
   maxOpenPositions: 1,
   tradingSessions: ["london", "newyork"],

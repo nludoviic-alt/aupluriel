@@ -477,13 +477,21 @@ export const Route = createFileRoute("/api/bot")({
             maxDailyLossUsd,
             mode,
             ...(isGoldPreset(preset)
-              ? {
-                  newsFilter: true,
-                  broker: "oanda",
-                  enableOanda: true,
-                  enableDeriv: false,
-                  instrumentType: "multiplier",
-                }
+              ? preset === "gold"
+                ? {
+                    newsFilter: true,
+                    broker: "deriv",
+                    enableDeriv: true,
+                    enableOanda: false,
+                    instrumentType: "multiplier",
+                  }
+                : {
+                    newsFilter: true,
+                    broker: "oanda",
+                    enableOanda: true,
+                    enableDeriv: false,
+                    instrumentType: "multiplier",
+                  }
               : {}),
           };
           try {
@@ -542,9 +550,9 @@ export const Route = createFileRoute("/api/bot")({
             next.mode = "demo"; // experimental presets never use real money
           if (isGoldPreset(preset)) {
             next.newsFilter = true;
-            next.broker = "oanda";
-            next.enableOanda = true;
-            next.enableDeriv = false;
+            next.broker = preset === "gold" ? "deriv" : "oanda";
+            next.enableOanda = preset !== "gold";
+            next.enableDeriv = preset === "gold";
             next.instrumentType = "multiplier";
           }
           const increasesFrequency =
@@ -635,13 +643,21 @@ export const Route = createFileRoute("/api/bot")({
             maxSimultaneousTrades,
             maxOpenPositions,
             ...(isGoldPreset(preset)
-              ? {
-                  newsFilter: true,
-                  broker: "oanda",
-                  enableOanda: true,
-                  enableDeriv: false,
-                  instrumentType: "multiplier",
-                }
+              ? preset === "gold"
+                ? {
+                    newsFilter: true,
+                    broker: "deriv",
+                    enableDeriv: true,
+                    enableOanda: false,
+                    instrumentType: "multiplier",
+                  }
+                : {
+                    newsFilter: true,
+                    broker: "oanda",
+                    enableOanda: true,
+                    enableDeriv: false,
+                    instrumentType: "multiplier",
+                  }
               : {}),
           };
 
