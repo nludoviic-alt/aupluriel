@@ -29,8 +29,8 @@ test("computeStructuralStopUsd strictly caps stopLossUsd <= 85% of stake", () =>
 });
 
 test("CRASH_PRESET maxHoldMinutes is at least 30 minutes to prevent MAX_HOLD_TIMEOUT truncation", () => {
-  assert.equal(CRASH_PRESET.maxHoldMinutes, 30);
-  assert.equal(CRASH_PRESET.takeProfitPctOfStake, 10);
+  assert.equal(CRASH_PRESET.maxHoldMinutes, 60);
+  assert.equal(CRASH_PRESET.takeProfitPctOfStake, 5);
   assert.equal(CRASH_PRESET.stopLossPctOfStake, 20);
 });
 

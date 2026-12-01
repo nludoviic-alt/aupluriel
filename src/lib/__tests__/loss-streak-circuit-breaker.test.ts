@@ -280,3 +280,100 @@ test("N: AUTO_SHADOW is checked before the loss-streak circuit breaker and takes
     cleanup(userId);
   }
 });
+
+test("O: reconciliation does NOT emit false-positive LOSS_STREAK_STATE_MISMATCH when streak=0 and stored retains historical last_loss_at", () => {
+  const userId = makeTestUser("no-false-mismatch");
+  const db = getDb();
+  try {
+    const now = Date.now();
+    const oldLossAt = now - 60_000;
+    const recentWinAt = now - 10_000;
+    insertTrade(userId, "crash", "CRASH_NO_FALSE_MISMATCH", "lost", oldLossAt);
+    insertTrade(userId, "crash", "CRASH_NO_FALSE_MISMATCH", "won", recentWinAt);
+    db.prepare(`
+      INSERT INTO loss_streak_state (user_id, strategy, state, loss_streak_count, last_loss_at, last_win_at, updated_at)
+      VALUES (?, 'demo::CRASH_NO_FALSE_MISMATCH', 'NORMAL', 0, ?, ?, ?)
+    `).run(userId, oldLossAt, recentWinAt, now);
+
+    const state = getLossStreakState(userId, "CRASH_NO_FALSE_MISMATCH", "demo");
+    assert.equal(state.state, "NORMAL");
+    assert.equal(state.lossStreakCount, 0);
+
+    const alerts = db.prepare(
+      `SELECT COUNT(*) AS n FROM safety_alerts WHERE user_id = ? AND alert_type = 'LOSS_STREAK_STATE_MISMATCH'`,
+    ).get(userId) as { n: number };
+    assert.equal(alerts.n, 0, "must not fire mismatch alert when both stored and computed streaks are 0");
+  } finally {
+    db.prepare("DELETE FROM safety_alerts WHERE user_id = ?").run(userId);
+    cleanup(userId);
+  }
+});
+
+test("P: reconciliation STILL emits LOSS_STREAK_STATE_MISMATCH on real streak divergence", () => {
+  const userId = makeTestUser("real-mismatch");
+  const db = getDb();
+  try {
+    const now = Date.now();
+    insertTrade(userId, "crash", "CRASH_REAL_MISMATCH", "lost", now - 20_000);
+    insertTrade(userId, "crash", "CRASH_REAL_MISMATCH", "lost", now - 10_000);
+    db.prepare(`
+      INSERT INTO loss_streak_state (user_id, strategy, state, loss_streak_count, last_loss_at, updated_at)
+      VALUES (?, 'demo::CRASH_REAL_MISMATCH', 'NORMAL', 0, NULL, ?)
+    `).run(userId, now);
+
+    const state = getLossStreakState(userId, "CRASH_REAL_MISMATCH", "demo");
+    assert.equal(state.lossStreakCount, 2);
+
+    const alerts = db.prepare(
+      `SELECT COUNT(*) AS n FROM safety_alerts WHERE user_id = ? AND alert_type = 'LOSS_STREAK_STATE_MISMATCH'`,
+    ).get(userId) as { n: number };
+    assert.equal(alerts.n, 1, "must still alert on actual divergence");
+  } finally {
+    db.prepare("DELETE FROM safety_alerts WHERE user_id = ?").run(userId);
+    cleanup(userId);
+  }
+});
+
+test("Q/R/S: reconciliation STILL alerts when streak=0 hides corrupted timestamps or PAUSED/RECOVERY state", () => {
+  const userQ = makeTestUser("corrupted-q");
+  const userR = makeTestUser("corrupted-r");
+  const userS = makeTestUser("corrupted-s");
+  const db = getDb();
+  try {
+    const now = Date.now();
+    // Q: zero trades in bot_trades (lastWinAt=null) but stored has non-null last_loss_at
+    db.prepare(`
+      INSERT INTO loss_streak_state (user_id, strategy, state, loss_streak_count, last_loss_at, last_win_at, updated_at)
+      VALUES (?, 'demo::CORRUPT_NO_TRADES', 'NORMAL', 0, ?, NULL, ?)
+    `).run(userQ, now - 5000, now);
+    getLossStreakState(userQ, "CORRUPT_NO_TRADES", "demo");
+
+    // R: stored.last_loss_at > lastWinAt
+    insertTrade(userR, "crash", "CORRUPT_NEWER_LOSS", "won", now - 20_000);
+    db.prepare(`
+      INSERT INTO loss_streak_state (user_id, strategy, state, loss_streak_count, last_loss_at, last_win_at, updated_at)
+      VALUES (?, 'demo::CORRUPT_NEWER_LOSS', 'NORMAL', 0, ?, ?, ?)
+    `).run(userR, now - 5_000, now - 20_000, now);
+    getLossStreakState(userR, "CORRUPT_NEWER_LOSS", "demo");
+
+    // S: stored.state === 'PAUSED' with streak=0 and non-null last_loss_at
+    insertTrade(userS, "crash", "CORRUPT_PAUSED_ZERO", "won", now - 10_000);
+    db.prepare(`
+      INSERT INTO loss_streak_state (user_id, strategy, state, loss_streak_count, paused_at, resume_at, last_loss_at, last_win_at, updated_at)
+      VALUES (?, 'demo::CORRUPT_PAUSED_ZERO', 'PAUSED', 0, ?, ?, ?, ?, ?)
+    `).run(userS, now - 20_000, now + 60_000, now - 20_000, now - 10_000, now);
+    getLossStreakState(userS, "CORRUPT_PAUSED_ZERO", "demo");
+
+    for (const [label, uid] of [["Q", userQ], ["R", userR], ["S", userS]] as const) {
+      const alerts = db.prepare(
+        `SELECT COUNT(*) AS n FROM safety_alerts WHERE user_id = ? AND alert_type = 'LOSS_STREAK_STATE_MISMATCH'`,
+      ).get(uid) as { n: number };
+      assert.equal(alerts.n, 1, `case ${label} must trigger LOSS_STREAK_STATE_MISMATCH`);
+    }
+  } finally {
+    for (const uid of [userQ, userR, userS]) {
+      db.prepare("DELETE FROM safety_alerts WHERE user_id = ?").run(uid);
+      cleanup(uid);
+    }
+  }
+});

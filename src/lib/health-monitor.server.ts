@@ -110,30 +110,40 @@ function checkDailySummaryScheduler(): CheckResult {
   return { key: "daily_summary", label: "Résumé quotidien & alerte win rate", status: "ok", detail: `Dernier cycle il y a ${Math.round((now - row.checked_at) / 60)} min.` };
 }
 
-function checkGoldTrading(): CheckResult {
+export function checkGoldTrading(): CheckResult {
   const goldSymbol = "frxXAUUSD";
-  const inConfig = DEFAULT_CONFIG.symbols.includes(goldSymbol);
-  if (!inConfig) {
-    return { key: "gold_trading", label: "Trading de l'Or (XAU/USD)", status: "ok", detail: "Or volontairement exclu du preset Multi après audit production." };
+  const inMultiConfig =
+    DEFAULT_CONFIG.symbols.includes(goldSymbol) &&
+    !DEFAULT_CONFIG.excludedSymbols.includes(goldSymbol);
+  const activeGoldBots = (
+    getDb()
+      .prepare("SELECT COUNT(*) AS n FROM bot_state WHERE preset = 'gold' AND enabled = 1")
+      .get() as { n: number }
+  ).n;
+
+  if (!inMultiConfig && activeGoldBots === 0) {
+    return { key: "gold_trading", label: "Trading de l'Or (XAU/USD)", status: "ok", detail: "Or volontairement exclu du preset Multi après audit production (preset Gold dédié arrêté)." };
   }
   const todayStart = new Date();
   todayStart.setUTCHours(0, 0, 0, 0);
-  const todayTs = Math.floor(todayStart.getTime() / 1000);
+  const todayTsMs = todayStart.getTime();
   const goldToday = getDb().prepare(
-    "SELECT COUNT(*) AS n FROM bot_trades WHERE symbol = ? AND time >= ?",
-  ).get(goldSymbol, todayTs) as { n: number };
+    "SELECT COUNT(*) AS n FROM bot_trades WHERE symbol = ? AND status IN ('won','lost','open','pending') AND time >= ?",
+  ).get(goldSymbol, todayTsMs) as { n: number };
   const goldTotal = getDb().prepare(
-    "SELECT COUNT(*) AS n FROM bot_trades WHERE symbol = ?",
+    "SELECT COUNT(*) AS n FROM bot_trades WHERE symbol = ? AND status IN ('won','lost','open','pending')",
   ).get(goldSymbol) as { n: number };
-  const volOk = DEFAULT_CONFIG.maxVolatilityPct >= 4;
-  if (!volOk) {
-    return { key: "gold_trading", label: "Trading de l'Or (XAU/USD)", status: "warn", detail: `Or dans la config mais maxVolatilityPct=${DEFAULT_CONFIG.maxVolatilityPct}% — trop bas pour l'or (ATR naturel 2-4%).` };
+  if (inMultiConfig && DEFAULT_CONFIG.maxVolatilityPct < 4) {
+    return { key: "gold_trading", label: "Trading de l'Or (XAU/USD)", status: "warn", detail: `Or dans la config Multi mais maxVolatilityPct=${DEFAULT_CONFIG.maxVolatilityPct}% — trop bas pour l'or (ATR naturel 2-4%).` };
   }
+  const sourceLabel = activeGoldBots > 0
+    ? `Preset Gold actif (${activeGoldBots} bot(s))`
+    : `Or actif (Multi, volatilité max ${DEFAULT_CONFIG.maxVolatilityPct}%)`;
   return {
     key: "gold_trading",
     label: "Trading de l'Or (XAU/USD)",
     status: "ok",
-    detail: `Or actif · ${goldToday.n} trade(s) aujourd'hui · ${goldTotal.n} au total · volatilité max ${DEFAULT_CONFIG.maxVolatilityPct}%`,
+    detail: `${sourceLabel} · ${goldToday.n} trade(s) aujourd'hui · ${goldTotal.n} au total`,
   };
 }
 

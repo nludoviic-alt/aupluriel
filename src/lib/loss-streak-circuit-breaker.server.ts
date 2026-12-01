@@ -238,11 +238,26 @@ function reconcileFromTrades(userId: number, strategy: string): void {
     return;
   }
 
-  const consistent = stored.loss_streak_count === computedStreak && stored.last_loss_at === lastLossAt;
+  // When computedStreak === 0 (latest closed trade was a win, or no trades yet),
+  // computeRealStreak breaks before inspecting older losses and returns
+  // lastLossAt = null, whereas a NORMAL stored row intentionally retains its
+  // historical last_loss_at across wins. Only treat that exact case as
+  // consistent — still alert if last_win_at disagrees, if last_loss_at is newer
+  // than lastWinAt (or present with no trades), or if PAUSED/RECOVERY holds a
+  // stale last_loss_at with streak=0.
+  const consistent =
+    stored.loss_streak_count === computedStreak &&
+    (computedStreak === 0
+      ? stored.last_win_at === lastWinAt &&
+        (stored.state === "NORMAL"
+          ? stored.last_loss_at === null || (lastWinAt !== null && stored.last_loss_at <= lastWinAt)
+          : stored.last_loss_at === null)
+      : stored.last_loss_at === lastLossAt);
   if (consistent) return; // trust stored state as-is — preserves paused_at/resume_at/recovery_trades_used
 
   void AlertingEngine.sendAlert({
     userId,
+    preset: strategy,
     type: "LOSS_STREAK_STATE_MISMATCH",
     severity: "WARNING",
     title: `Incohérence loss-streak — ${strategy}`,

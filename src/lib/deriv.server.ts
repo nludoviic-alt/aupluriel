@@ -384,16 +384,16 @@ function queuePublicHistoryRequest<T>(request: () => Promise<T>): Promise<T> {
   return run;
 }
 
-function getPublicHistory<T>(
+function getCachedPublicHistory<T>(
   key: string,
-  request: () => Promise<T>,
+  loader: () => Promise<T>,
   cacheMs = PUBLIC_HISTORY_CACHE_MS,
 ): Promise<T> {
   const cached = publicHistoryCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value as T);
   const inflight = publicHistoryInflight.get(key);
   if (inflight) return inflight as Promise<T>;
-  const pending = queuePublicHistoryRequest(request)
+  const pending = loader()
     .then((value) => {
       publicHistoryCache.set(key, { value, expiresAt: Date.now() + cacheMs });
       return value;
@@ -401,6 +401,14 @@ function getPublicHistory<T>(
     .finally(() => publicHistoryInflight.delete(key));
   publicHistoryInflight.set(key, pending);
   return pending;
+}
+
+function getPublicHistory<T>(
+  key: string,
+  request: () => Promise<T>,
+  cacheMs = PUBLIC_HISTORY_CACHE_MS,
+): Promise<T> {
+  return getCachedPublicHistory(key, () => queuePublicHistoryRequest(request), cacheMs);
 }
 
 function getPublicSocket(): DerivSocket {
@@ -419,6 +427,69 @@ export function closePublicSocket(): void {
 }
 
 const MAX_CANDLES_PER_REQUEST = 1000;
+const MAX_CANDLE_PAGES = 8;
+const MIN_GAP_BRIDGE_COUNT = 600;
+
+export type CandlePageFetcher = (
+  count: number,
+  end: number | "latest",
+) => Promise<ServerCandle[]>;
+
+/**
+ * Fetches up to `count` candles by paging backwards across both Deriv's
+ * 1000-candle request ceiling AND market-closed gaps (weekends, rollovers,
+ * exchange closures) where Deriv's calendar lookback returns fewer bars than
+ * requested even though older history exists.
+ */
+export async function fetchCandlesPaginated(
+  count: number,
+  end: number | "latest",
+  fetchPage: CandlePageFetcher,
+): Promise<ServerCandle[]> {
+  if (!Number.isFinite(count) || count <= 0) return [];
+  const targetCount = Math.floor(count);
+  if (targetCount <= 0) return [];
+
+  const byEpoch = new Map<number, ServerCandle>();
+  let pageEnd: number | "latest" = end;
+  let pages = 0;
+
+  while (byEpoch.size < targetCount && pages < MAX_CANDLE_PAGES) {
+    const remaining = targetCount - byEpoch.size;
+    // On page 2+, widen the calendar request window (at least 600 bars = 50h on
+    // M5, enough to cross rollovers and 48h weekends on M5+/H1+/4H; capped at
+    // Deriv's 1000-candle ceiling per request).
+    const requestCount =
+      pages === 0
+        ? Math.min(MAX_CANDLES_PER_REQUEST, remaining)
+        : Math.min(MAX_CANDLES_PER_REQUEST, Math.max(remaining * 2, targetCount, MIN_GAP_BRIDGE_COUNT));
+    const page = await fetchPage(requestCount, pageEnd);
+    pages++;
+    const sizeBefore = byEpoch.size;
+    let earliestEpoch = Number.POSITIVE_INFINITY;
+    for (const c of page) {
+      const epoch = Number(c.epoch);
+      if (!Number.isFinite(epoch) || epoch <= 0) continue;
+      if (typeof pageEnd === "number" && epoch > pageEnd) continue;
+      byEpoch.set(epoch, {
+        epoch,
+        open: Number(c.open),
+        high: Number(c.high),
+        low: Number(c.low),
+        close: Number(c.close),
+      });
+      if (epoch < earliestEpoch) earliestEpoch = epoch;
+    }
+    // No older valid data available or no progress made: stop cleanly.
+    if (page.length === 0 || byEpoch.size === sizeBefore || !Number.isFinite(earliestEpoch)) {
+      break;
+    }
+    const nextPageEnd = earliestEpoch - 1;
+    if (typeof pageEnd === "number" && nextPageEnd >= pageEnd) break;
+    pageEnd = nextPageEnd;
+  }
+  return [...byEpoch.values()].sort((a, b) => a.epoch - b.epoch).slice(-targetCount);
+}
 
 export async function fetchCandlesServer(
   symbol: string,
@@ -426,41 +497,36 @@ export async function fetchCandlesServer(
   count: number,
   end: number | "latest" = "latest",
 ): Promise<ServerCandle[]> {
-  const key = `candles:${symbol}:${granularitySeconds}:${count}:${end}`;
-  return getPublicHistory(
+  if (!Number.isFinite(count) || count <= 0) return [];
+  const targetCount = Math.floor(count);
+  if (targetCount <= 0) return [];
+  const key = `candles:${symbol}:${granularitySeconds}:${targetCount}:${end}`;
+  // Coalesce/cache at the full request level while spacing and retrying each
+  // individual Deriv page through queuePublicHistoryRequest so multi-page
+  // fetches never burst the shared socket or replay earlier pages on RateLimit.
+  return getCachedPublicHistory(
     key,
-    async () => {
-      // Page backwards when more than one request's worth is asked for, so a
-      // caller asking for 5000 candles never silently gets the newest 1000.
-      const byEpoch = new Map<number, ServerCandle>();
-      let pageEnd: number | "latest" = end;
-      while (byEpoch.size < count) {
-        const res = await getPublicSocket().request<{
-          candles?: Array<{ epoch: number; open: number; high: number; low: number; close: number }>;
-        }>({
-          ticks_history: symbol,
-          style: "candles",
-          granularity: granularitySeconds,
-          count: Math.min(MAX_CANDLES_PER_REQUEST, count - byEpoch.size),
-          end: pageEnd,
-        });
-        const page = res.candles ?? [];
-        const sizeBefore = byEpoch.size;
-        for (const c of page) {
-          byEpoch.set(c.epoch, {
-            epoch: c.epoch,
+    () =>
+      fetchCandlesPaginated(targetCount, end, (requestCount, pageEnd) =>
+        queuePublicHistoryRequest(async () => {
+          const res = await getPublicSocket().request<{
+            candles?: Array<{ epoch: number; open: number; high: number; low: number; close: number }>;
+          }>({
+            ticks_history: symbol,
+            style: "candles",
+            granularity: granularitySeconds,
+            count: requestCount,
+            end: pageEnd,
+          });
+          return (res.candles ?? []).map((c) => ({
+            epoch: Number(c.epoch),
             open: Number(c.open),
             high: Number(c.high),
             low: Number(c.low),
             close: Number(c.close),
-          });
-        }
-        // no older data (or no progress): stop instead of looping
-        if (page.length < MAX_CANDLES_PER_REQUEST || byEpoch.size === sizeBefore) break;
-        pageEnd = page[0].epoch - 1;
-      }
-      return [...byEpoch.values()].sort((a, b) => a.epoch - b.epoch).slice(-count);
-    },
+          }));
+        }),
+      ),
     end === "latest" ? PUBLIC_HISTORY_CACHE_MS : 60_000,
   );
 }

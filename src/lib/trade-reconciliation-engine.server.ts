@@ -6,6 +6,7 @@
 
 import { getDb } from "./db.server";
 import { FEATURE_FLAGS } from "./feature-flags.server";
+import { getLossStreakState, recordTradeOutcome } from "./loss-streak-circuit-breaker.server";
 
 export interface ReconciliationReport {
   timestamp: string;
@@ -39,6 +40,7 @@ export function reconcileUserPositions(
   const liveContractIds = new Set(liveDerivPositions.map((p) => String(p.contract_id)));
 
   // 1. Vérifier chaque trade ouvert localement en DB
+  let lastClosedAt = 0;
   for (const localTrade of localOpenTrades) {
     if (!localTrade.derivContractId) {
       matchedCount++;
@@ -48,24 +50,76 @@ export function reconcileUserPositions(
     if (liveContractIds.has(String(localTrade.derivContractId))) {
       matchedCount++;
     } else {
-      // Trade marquer 'open' en DB mais fermé/fermé par TP-SL chez Deriv -> Réconciliation
-      reconciledOrphans++;
-      details.push(`Trade orphelin réconcilié : ${localTrade.symbol} (Contrat ID ${localTrade.derivContractId})`);
-
+      // Trade marqué 'open' en DB mais absent du portefeuille Deriv -> Réconciliation
       try {
+        const existing = db
+          .prepare(`SELECT status, strategy, mode FROM bot_trades WHERE id = ? AND user_id = ?`)
+          .get(localTrade.id, userId) as
+          | { status: string; strategy: string | null; mode: string | null }
+          | undefined;
+
+        // Idempotency / race guard: if subscribeContract already settled this
+        // trade while getOpenPositions/getProfitTable were in flight, never
+        // overwrite its real status, profit, or exit_reason.
+        if (!existing || (existing.status !== "open" && existing.status !== "pending")) {
+          continue;
+        }
+
         const real = realProfits.get(String(localTrade.derivContractId));
-        // Real P&L known -> keep it. Unknown -> still close the slot, but tag
-        // the row so stats can exclude it instead of counting a fake 0.
-        db.prepare(`
-          UPDATE bot_trades
-          SET status = 'closed', profit = ?, exit_reason = ?
-          WHERE id = ? AND user_id = ?
-        `).run(
-          real ?? 0.0,
-          real === undefined ? "RECONCILED_PROFIT_UNKNOWN" : "RECONCILED_CLOSED_BY_BROKER",
-          localTrade.id,
-          userId,
-        );
+        const hasRealProfit = typeof real === "number" && Number.isFinite(real);
+        // Strictly monotonic closed_at across multi-orphan passes so restart
+        // ordering (COALESCE(closed_at, time) DESC) matches recordTradeOutcome order.
+        const closedAt = Math.max(Date.now(), lastClosedAt + 1);
+        lastClosedAt = closedAt;
+
+        // Real finite P&L known -> classify as won/lost so audits, stats, and
+        // risk counters reflect the real outcome. Unknown/non-finite -> keep
+        // 'closed' with a dedicated tag so stats exclude it instead of counting 0.
+        const nextStatus: "won" | "lost" | "closed" = !hasRealProfit
+          ? "closed"
+          : real > 0
+            ? "won"
+            : "lost";
+        const exitReason = hasRealProfit
+          ? "RECONCILED_CLOSED_BY_BROKER"
+          : "RECONCILED_PROFIT_UNKNOWN";
+
+        const shouldRecordRiskOutcome =
+          FEATURE_FLAGS.RISK_LOSS_STREAK_CIRCUIT_BREAKER_ENABLED &&
+          (nextStatus === "won" || nextStatus === "lost") &&
+          !!existing.strategy;
+        const tradeMode: "demo" | "live" = existing.mode === "live" ? "live" : "demo";
+
+        if (shouldRecordRiskOutcome) {
+          getLossStreakState(userId, existing.strategy!, tradeMode);
+        }
+
+        let transitioned = false;
+        db.transaction(() => {
+          const updateRes = db.prepare(`
+            UPDATE bot_trades
+            SET status = ?, profit = ?, closed_at = COALESCE(closed_at, ?), exit_reason = ?
+            WHERE id = ? AND user_id = ? AND status IN ('open', 'pending')
+          `).run(
+            nextStatus,
+            hasRealProfit ? real : 0.0,
+            closedAt,
+            exitReason,
+            localTrade.id,
+            userId,
+          );
+          if (updateRes.changes === 1) {
+            transitioned = true;
+            if (shouldRecordRiskOutcome) {
+              recordTradeOutcome(userId, existing.strategy!, nextStatus, tradeMode, closedAt);
+            }
+          }
+        })();
+
+        if (transitioned) {
+          reconciledOrphans++;
+          details.push(`Trade orphelin réconcilié : ${localTrade.symbol} (Contrat ID ${localTrade.derivContractId})`);
+        }
       } catch (e) {
         console.error(`[reconciliation] Erreur MAJ DB pour trade ${localTrade.id}:`, (e as Error).message);
       }
