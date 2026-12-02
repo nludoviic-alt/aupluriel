@@ -63,7 +63,7 @@ import {
   MIN_LIQUIDITY_CANDLES,
 } from "./liquidity-reversal-signal.server";
 import {
-  generateGoldTrendPullbackSignal,
+  evaluateGoldTrendPullbackSignal,
   MIN_GOLD_PULLBACK_H1_CANDLES,
   MIN_GOLD_PULLBACK_M15_CANDLES,
   MIN_GOLD_PULLBACK_M5_CANDLES,
@@ -3382,17 +3382,47 @@ class ServerBotEngine {
                                 candleFetcher(symbol, 300, MIN_GOLD_PULLBACK_M5_CANDLES + 5),
                                 candleFetcher(symbol, 60, MIN_GOLD_PULLBACK_M1_CANDLES + 5),
                               ]);
-                              const sig = generateGoldTrendPullbackSignal(h1, m15, m5, m1);
+                              const decision = evaluateGoldTrendPullbackSignal(h1, m15, m5, m1);
+                              const sig = decision.signal;
+                              if (
+                                decision.rejection &&
+                                decision.rejection.reason !== "NO_H1_TREND"
+                              ) {
+                                try {
+                                  getDb()
+                                    .prepare(
+                                      `INSERT INTO signal_rejections (id,user_id,preset,symbol,time,score,reason,diagnostics) VALUES (?,?,?,?,?,?,?,?)`,
+                                    )
+                                    .run(
+                                      `gold_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                                      this.userId,
+                                      "gold",
+                                      symbol,
+                                      Date.now(),
+                                      Math.round(decision.rejection.score),
+                                      decision.rejection.reason,
+                                      JSON.stringify(decision.rejection.diagnostics),
+                                    );
+                                } catch (err) {
+                                  console.error(
+                                    "[gold] signal_rejections write failed:",
+                                    (err as Error).message,
+                                  );
+                                }
+                              }
                               const analysis: SymbolAnalysis = {
                                 direction: sig?.direction ?? null,
-                                confidence: sig?.confidence ?? 0,
+                                confidence: sig?.confidence ?? decision.rejection?.score ?? 0,
                                 agreement: sig ? 4 : 0,
                                 premiumCount: 0,
                                 volatilityPct: sig?.volatilityPct ?? 0,
                                 volatilityRatio: 1,
                                 blockers: sig
                                   ? []
-                                  : ["Pas de séquence Trend Pullback H1→M15→M5→M1 complète"],
+                                  : [
+                                      decision.rejection?.reason ??
+                                        "Pas de séquence Trend Pullback H1→M15→M5→M1 complète",
+                                    ],
                                 dominantTf: "1m",
                                 suggestedDuration: 0,
                                 trendAlignmentScore: sig ? 4 : 0,

@@ -25,7 +25,7 @@ import { DerivTradingConnection, getMarketState } from "./deriv.server";
 
 export const IDX_SEASONAL_PRESET = "idxseasonal";
 
-// Les 10 indices validés en OOS (RESEARCH-A). Deriv OTC index CFDs.
+// Les 8 indices retenus après audit 60 min (sur les 10 validés en OOS dans RESEARCH-A). Deriv OTC index CFDs.
 //
 // Un binaire Deriv sur indice DOIT expirer pendant les heures de marché
 // ("Contract must expire during trading hours" — testé le 2026-09-03). Chaque
@@ -33,22 +33,27 @@ export const IDX_SEASONAL_PRESET = "idxseasonal";
 // sa durée de hold, choisies pour que l'expiration tombe ~30-60 min avant la
 // clôture. entryHourUtc : le tick tourne toutes les 5 min, on entre au 1er tick
 // de cette heure (tradedThisUtcDay évite les doublons).
+// Audit 2026-12-01 (289 lundis historiques Deriv + 88 trades prod en 60 min) :
+// Deriv ramène systématiquement la durée binaire à 60 min sur les indices OTC.
+// Sur cette durée réelle de 60 min, OTC_HSI (prod 2/8, -21.80$, PF 0.27 ; backtest
+// 53.6% WR / -3.5$) et OTC_DJI (40 lundis, 47.5% WR / -27.1$, aussi perdant sur
+// session complète 45%) dégradent nettement le panier : les exclure fait passer
+// le backtest de +56.5$ (57.1% WR) à +87.1$ (59.3% WR) pour moins d'exposition.
 const IDX_CONFIG: Record<string, { entryHourUtc: number; durationMin: number }> = {
-  // US (session ~13:30-20:00 UTC) — entrée 14:00, expiration 19:00
+  // US (session ~13:30-20:00 UTC) — entrée 14:00, expiration 19:00 (fallback 60 min)
   OTC_NDX: { entryHourUtc: 14, durationMin: 300 },
   OTC_SPC: { entryHourUtc: 14, durationMin: 300 },
-  OTC_DJI: { entryHourUtc: 14, durationMin: 300 },
-  // Europe (session ~08:00-16:30 UTC) — entrée 08:00, expiration 15:00
+  // Europe (session ~08:00-16:30 UTC) — entrée 08:00, expiration 15:00 (fallback 60 min)
   OTC_GDAXI: { entryHourUtc: 8, durationMin: 420 },
   OTC_FCHI: { entryHourUtc: 8, durationMin: 420 },
   OTC_SX5E: { entryHourUtc: 8, durationMin: 420 },
   OTC_SSMI: { entryHourUtc: 8, durationMin: 420 },
   // Asie (sessions ~00:00-06:00 / 01:30-08:00 UTC)
   OTC_N225: { entryHourUtc: 1, durationMin: 240 },
-  OTC_HSI: { entryHourUtc: 2, durationMin: 300 },
   OTC_AS51: { entryHourUtc: 1, durationMin: 240 },
 };
-const SYMBOLS = Object.keys(IDX_CONFIG);
+export const IDX_SEASONAL_SYMBOLS: readonly string[] = Object.freeze(Object.keys(IDX_CONFIG));
+const SYMBOLS = IDX_SEASONAL_SYMBOLS;
 
 const TICK_MS = 5 * 60_000;
 // Si Deriv refuse la durée configurée ("must expire during trading hours"),

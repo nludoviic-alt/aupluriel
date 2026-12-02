@@ -209,6 +209,247 @@ function slopesDown(line: (number | null)[], at: number, bars = 3): boolean {
   return line[at] !== null && line[at - bars] !== null && (line[at] as number) < (line[at - bars] as number);
 }
 
+export interface GoldPullbackRejection {
+  reason:
+    | "INSUFFICIENT_CANDLES"
+    | "NO_H1_TREND"
+    | "WEAK_H1_STRUCTURE"
+    | "M15_MISALIGNED"
+    | "NO_M5_PULLBACK"
+    | "NO_M1_TRIGGER"
+    | "LOW_CONFIDENCE";
+  score: number;
+  diagnostics: Record<string, unknown>;
+}
+
+export interface GoldPullbackDecision {
+  signal: GoldTrendSignal | null;
+  rejection?: GoldPullbackRejection;
+}
+
+/**
+ * Evaluates the Gold Trend Pullback sequence (H1 trend -> M15 alignment ->
+ * M5 pullback to EMA20/50 -> M1 rejection + BOS trigger) and returns either
+ * a validated signal or a structured rejection reason for observability.
+ *
+ * 2026-12-01 calibration fix:
+ * - Previously required M5 RSI <= 55 at the exact same minute that a single M1
+ *   candle printed BOTH a >=35% wick, >=35% body, AND broke above the 6-bar
+ *   high — producing 0 setups out of 943 live scans.
+ * - Widens M5 pullback RSI band slightly ([40, 62] bull / [38, 60] bear) so
+ *   rebounding out of the EMA20/50 pullback doesn't self-invalidate, and allows
+ *   a 2-bar M1 trigger (rejection wick on M1[-2] followed by BOS body on M1[-1])
+ *   in addition to a single-bar rejection+BOS.
+ */
+export function evaluateGoldTrendPullbackSignal(
+  h1: ServerCandle[],
+  m15: ServerCandle[],
+  m5: ServerCandle[],
+  m1: ServerCandle[],
+): GoldPullbackDecision {
+  if (
+    h1.length < MIN_GOLD_PULLBACK_H1_CANDLES
+    || m15.length < MIN_GOLD_PULLBACK_M15_CANDLES
+    || m5.length < MIN_GOLD_PULLBACK_M5_CANDLES
+    || m1.length < MIN_GOLD_PULLBACK_M1_CANDLES
+  ) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "INSUFFICIENT_CANDLES",
+        score: 0,
+        diagnostics: { h1: h1.length, m15: m15.length, m5: m5.length, m1: m1.length },
+      },
+    };
+  }
+
+  const h1Close = h1.map((c) => c.close);
+  const h1Last = h1Close.length - 1;
+  const h1E20 = ema(h1Close, 20);
+  const h1E50 = ema(h1Close, 50);
+  const h1E200 = ema(h1Close, 200);
+  const h1Rsi = rsi(h1Close, 14);
+  const h1Values = [h1E20[h1Last], h1E50[h1Last], h1E200[h1Last], h1Rsi[h1Last], h1Close[h1Last]];
+  if (h1Values.some((v) => v === null || !Number.isFinite(v))) {
+    return {
+      signal: null,
+      rejection: { reason: "INSUFFICIENT_CANDLES", score: 0, diagnostics: { stage: "h1_warmup" } },
+    };
+  }
+  const [h1_20, h1_50, h1_200, h1R, h1Price] = h1Values as number[];
+
+  const bullishH1 = h1Price > h1_200 && h1_20 > h1_50 && h1_50 > h1_200 && h1R >= 50;
+  const bearishH1 = h1Price < h1_200 && h1_20 < h1_50 && h1_50 < h1_200 && h1R <= 50;
+  if (!bullishH1 && !bearishH1) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "NO_H1_TREND",
+        score: 0,
+        diagnostics: { h1Price, h1_20, h1_50, h1_200, h1Rsi: Math.round(h1R * 10) / 10 },
+      },
+    };
+  }
+  const bullish = bullishH1;
+
+  // H1 / 40: alignment is mandatory; slope and structure distinguish a
+  // merely aligned market from a mature trend.
+  const h1Slope = bullish ? slopesUp(h1E20, h1Last) && slopesUp(h1E50, h1Last) : slopesDown(h1E20, h1Last) && slopesDown(h1E50, h1Last);
+  const h1Structure = bullish ? h1Price > h1Close[h1Last - 4] : h1Price < h1Close[h1Last - 4];
+  let score = 25 + (h1Slope ? 10 : 0) + (h1Structure ? 5 : 0);
+  if (score < 30) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "WEAK_H1_STRUCTURE",
+        score,
+        diagnostics: { bullish, h1Slope, h1Structure },
+      },
+    };
+  }
+
+  const m15Close = m15.map((c) => c.close);
+  const m15Last = m15Close.length - 1;
+  const m15E20 = ema(m15Close, 20)[m15Last];
+  const m15E50 = ema(m15Close, 50)[m15Last];
+  const m15Rsi = rsi(m15Close, 14)[m15Last];
+  if (m15E20 === null || m15E50 === null || m15Rsi === null) {
+    return {
+      signal: null,
+      rejection: { reason: "INSUFFICIENT_CANDLES", score, diagnostics: { stage: "m15_warmup" } },
+    };
+  }
+  const m15PriceAligned = bullish ? m15Close[m15Last] > m15E20 : m15Close[m15Last] < m15E20;
+  const m15EmaAligned = bullish ? m15E20 > m15E50 : m15E20 < m15E50;
+  const m15RsiAligned = bullish ? m15Rsi >= 50 : m15Rsi <= 50;
+  const m15Score = (m15PriceAligned ? 8 : 0) + (m15EmaAligned ? 7 : 0) + (m15RsiAligned ? 5 : 0);
+  if (m15Score < 15) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "M15_MISALIGNED",
+        score: score + m15Score,
+        diagnostics: { bullish, m15PriceAligned, m15EmaAligned, m15RsiAligned, m15Rsi: Math.round(m15Rsi * 10) / 10 },
+      },
+    };
+  }
+  score += m15Score;
+
+  const m5Close = m5.map((c) => c.close);
+  const m5High = m5.map((c) => c.high);
+  const m5Low = m5.map((c) => c.low);
+  const m5Last = m5Close.length - 1;
+  const m5E20 = ema(m5Close, 20)[m5Last];
+  const m5E50 = ema(m5Close, 50)[m5Last];
+  const m5Rsi = rsi(m5Close, 14)[m5Last];
+  const m5Atr = atr(m5High, m5Low, m5Close, 14)[m5Last];
+  if (
+    m5E20 === null ||
+    m5E50 === null ||
+    m5Rsi === null ||
+    m5Atr === null ||
+    !Number.isFinite(m5E20) ||
+    !Number.isFinite(m5E50) ||
+    !Number.isFinite(m5Rsi) ||
+    !Number.isFinite(m5Atr) ||
+    !Number.isFinite(m5Close[m5Last]) ||
+    m5Close[m5Last] <= 0
+  ) {
+    return {
+      signal: null,
+      rejection: { reason: "INSUFFICIENT_CANDLES", score, diagnostics: { stage: "m5_warmup" } },
+    };
+  }
+  const m5Recent = m5.slice(-5);
+  const pullbackTouched = bullish
+    ? m5Recent.some((c) => c.low <= m5E20 || c.low <= m5E50)
+    : m5Recent.some((c) => c.high >= m5E20 || c.high >= m5E50);
+  const pullbackRsi = bullish ? m5Rsi >= 40 && m5Rsi <= 62 : m5Rsi >= 38 && m5Rsi <= 60;
+  const structureIntact = bullish ? m5Close[m5Last] >= m5E50 : m5Close[m5Last] <= m5E50;
+  if (!pullbackTouched || !pullbackRsi || !structureIntact) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "NO_M5_PULLBACK",
+        score,
+        diagnostics: {
+          bullish,
+          pullbackTouched,
+          pullbackRsi,
+          structureIntact,
+          m5Rsi: Math.round(m5Rsi * 10) / 10,
+        },
+      },
+    };
+  }
+  score += 20;
+
+  const m1Close = m1.map((c) => c.close);
+  const m1Last = m1Close.length - 1;
+  const trigger = m1[m1Last];
+  const prevTrigger = m1[m1Last - 1];
+  const priorMicro = m1.slice(-7, -1);
+  const microHigh = Math.max(...priorMicro.map((c) => c.high));
+  const microLow = Math.min(...priorMicro.map((c) => c.low));
+  const hasRejectionWick = (bar: ServerCandle, minWickRatio: number): boolean => {
+    const range = Math.max(bar.high - bar.low, Number.EPSILON);
+    const wick = bullish
+      ? Math.min(bar.open, bar.close) - bar.low
+      : bar.high - Math.max(bar.open, bar.close);
+    return wick / range >= minWickRatio;
+  };
+  const triggerDirectional = bullish ? trigger.close > trigger.open : trigger.close < trigger.open;
+  const singleBarRejection = triggerDirectional && hasRejectionWick(trigger, 0.35);
+  const twoBarRejection = triggerDirectional && hasRejectionWick(prevTrigger, 0.3);
+  const rejection = singleBarRejection || twoBarRejection;
+  const bos = bullish ? trigger.close > microHigh : trigger.close < microLow;
+  const bodyRatio = candleBodyRatio(trigger);
+  const m1RsiLine = rsi(m1Close, 14);
+  const m1Rsi = m1RsiLine[m1Last];
+  const m1PrevRsi = m1RsiLine[m1Last - 1];
+  const momentum = m1Rsi !== null && m1PrevRsi !== null && (bullish ? m1Rsi > 50 && m1Rsi > m1PrevRsi : m1Rsi < 50 && m1Rsi < m1PrevRsi);
+  if (!rejection || !bos || !momentum || bodyRatio < 0.35) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "NO_M1_TRIGGER",
+        score,
+        diagnostics: {
+          bullish,
+          rejection,
+          singleBarRejection,
+          twoBarRejection,
+          bos,
+          momentum,
+          bodyRatio: Math.round(bodyRatio * 100) / 100,
+          m1Rsi: m1Rsi !== null ? Math.round(m1Rsi * 10) / 10 : null,
+        },
+      },
+    };
+  }
+  score += 20;
+
+  const confidence = Math.min(100, score);
+  if (confidence < 85) {
+    return {
+      signal: null,
+      rejection: {
+        reason: "LOW_CONFIDENCE",
+        score: confidence,
+        diagnostics: { bullish, confidence, minRequired: 85 },
+      },
+    };
+  }
+  return {
+    signal: {
+      direction: bullish ? "CALL" : "PUT",
+      confidence,
+      volatilityPct: (m5Atr / m5Close[m5Last]) * 100,
+      reason: `Trend Pullback ${bullish ? "haussier" : "baissier"} H1→M15, retracement M5 EMA20/50 puis rejet+BOS M1 (score ${confidence})`,
+    },
+  };
+}
+
 /**
  * Gold Trend Pullback, deliberately separate from the old M15 trend signal.
  * It only emits after the whole sequence requested by the preset exists:
@@ -220,92 +461,5 @@ export function generateGoldTrendPullbackSignal(
   m5: ServerCandle[],
   m1: ServerCandle[],
 ): GoldTrendSignal | null {
-  if (
-    h1.length < MIN_GOLD_PULLBACK_H1_CANDLES
-    || m15.length < MIN_GOLD_PULLBACK_M15_CANDLES
-    || m5.length < MIN_GOLD_PULLBACK_M5_CANDLES
-    || m1.length < MIN_GOLD_PULLBACK_M1_CANDLES
-  ) return null;
-
-  const h1Close = h1.map((c) => c.close);
-  const h1Last = h1Close.length - 1;
-  const h1E20 = ema(h1Close, 20);
-  const h1E50 = ema(h1Close, 50);
-  const h1E200 = ema(h1Close, 200);
-  const h1Rsi = rsi(h1Close, 14);
-  const h1Values = [h1E20[h1Last], h1E50[h1Last], h1E200[h1Last], h1Rsi[h1Last]];
-  if (h1Values.some((v) => v === null)) return null;
-  const [h1_20, h1_50, h1_200, h1R] = h1Values as number[];
-  const h1Price = h1Close[h1Last];
-
-  const bullishH1 = h1Price > h1_200 && h1_20 > h1_50 && h1_50 > h1_200 && h1R >= 50;
-  const bearishH1 = h1Price < h1_200 && h1_20 < h1_50 && h1_50 < h1_200 && h1R <= 50;
-  if (!bullishH1 && !bearishH1) return null;
-  const bullish = bullishH1;
-
-  // H1 / 40: alignment is mandatory; slope and structure distinguish a
-  // merely aligned market from a mature trend.
-  const h1Slope = bullish ? slopesUp(h1E20, h1Last) && slopesUp(h1E50, h1Last) : slopesDown(h1E20, h1Last) && slopesDown(h1E50, h1Last);
-  const h1Structure = bullish ? h1Price > h1Close[h1Last - 4] : h1Price < h1Close[h1Last - 4];
-  let score = 25 + (h1Slope ? 10 : 0) + (h1Structure ? 5 : 0);
-  if (score < 30) return null;
-  const m15Close = m15.map((c) => c.close);
-  const m15Last = m15Close.length - 1;
-  const m15E20 = ema(m15Close, 20)[m15Last];
-  const m15E50 = ema(m15Close, 50)[m15Last];
-  const m15Rsi = rsi(m15Close, 14)[m15Last];
-  if (m15E20 === null || m15E50 === null || m15Rsi === null) return null;
-  const m15PriceAligned = bullish ? m15Close[m15Last] > m15E20 : m15Close[m15Last] < m15E20;
-  const m15EmaAligned = bullish ? m15E20 > m15E50 : m15E20 < m15E50;
-  const m15RsiAligned = bullish ? m15Rsi >= 50 : m15Rsi <= 50;
-  const m15Score = (m15PriceAligned ? 8 : 0) + (m15EmaAligned ? 7 : 0) + (m15RsiAligned ? 5 : 0);
-  if (m15Score < 15) return null;
-  score += m15Score;
-
-  const m5Close = m5.map((c) => c.close);
-  const m5High = m5.map((c) => c.high);
-  const m5Low = m5.map((c) => c.low);
-  const m5Last = m5Close.length - 1;
-  const m5E20 = ema(m5Close, 20)[m5Last];
-  const m5E50 = ema(m5Close, 50)[m5Last];
-  const m5Rsi = rsi(m5Close, 14)[m5Last];
-  const m5Atr = atr(m5High, m5Low, m5Close, 14)[m5Last];
-  if (m5E20 === null || m5E50 === null || m5Rsi === null || m5Atr === null) return null;
-  const m5Recent = m5.slice(-5);
-  const pullbackTouched = bullish
-    ? m5Recent.some((c) => c.low <= m5E20 || c.low <= m5E50)
-    : m5Recent.some((c) => c.high >= m5E20 || c.high >= m5E50);
-  const pullbackRsi = bullish ? m5Rsi >= 40 && m5Rsi <= 55 : m5Rsi >= 45 && m5Rsi <= 60;
-  const structureIntact = bullish ? m5Close[m5Last] >= m5E50 : m5Close[m5Last] <= m5E50;
-  if (!pullbackTouched || !pullbackRsi || !structureIntact) return null;
-  score += 20;
-
-  const m1Close = m1.map((c) => c.close);
-  const m1Last = m1Close.length - 1;
-  const trigger = m1[m1Last];
-  const priorMicro = m1.slice(-7, -1);
-  const microHigh = Math.max(...priorMicro.map((c) => c.high));
-  const microLow = Math.min(...priorMicro.map((c) => c.low));
-  const triggerRange = Math.max(trigger.high - trigger.low, Number.EPSILON);
-  const lowerWick = Math.min(trigger.open, trigger.close) - trigger.low;
-  const upperWick = trigger.high - Math.max(trigger.open, trigger.close);
-  const rejection = bullish
-    ? trigger.close > trigger.open && lowerWick / triggerRange >= 0.35
-    : trigger.close < trigger.open && upperWick / triggerRange >= 0.35;
-  const bos = bullish ? trigger.close > microHigh : trigger.close < microLow;
-  const m1RsiLine = rsi(m1Close, 14);
-  const m1Rsi = m1RsiLine[m1Last];
-  const m1PrevRsi = m1RsiLine[m1Last - 1];
-  const momentum = m1Rsi !== null && m1PrevRsi !== null && (bullish ? m1Rsi > 50 && m1Rsi > m1PrevRsi : m1Rsi < 50 && m1Rsi < m1PrevRsi);
-  if (!rejection || !bos || !momentum || candleBodyRatio(trigger) < 0.35) return null;
-  score += 20;
-
-  const confidence = Math.min(100, score);
-  if (confidence < 85) return null;
-  return {
-    direction: bullish ? "CALL" : "PUT",
-    confidence,
-    volatilityPct: (m5Atr / m5Close[m5Last]) * 100,
-    reason: `Trend Pullback ${bullish ? "haussier" : "baissier"} H1→M15, retracement M5 EMA20/50 puis rejet+BOS M1 (score ${confidence})`,
-  };
+  return evaluateGoldTrendPullbackSignal(h1, m15, m5, m1).signal;
 }

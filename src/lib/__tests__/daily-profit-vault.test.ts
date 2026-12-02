@@ -48,14 +48,14 @@ test("Daily Profit Vault locks immediately when daily P&L reaches the +$50 targe
   assert(locked.reason?.includes("Objectif journalier atteint"));
 });
 
-test("Toxic UTC Hours Filter blocks all 5 audited loss-making UTC hours (03h, 04h, 07h, 08h, 16h UTC)", () => {
-  assert.deepEqual(TOXIC_UTC_HOURS, [3, 4, 7, 8, 16]);
-  for (const h of [3, 4, 7, 8, 16]) {
+test("Toxic UTC Hours Filter blocks all 7 audited loss-making UTC hours and allows profitable hours (07h, 08h, 15h, 16h, 21h)", () => {
+  assert.deepEqual(TOXIC_UTC_HOURS, [4, 11, 12, 13, 14, 19, 23]);
+  for (const h of [4, 11, 12, 13, 14, 19, 23]) {
     const check = isToxicUtcHour(h);
     assert.equal(check.blocked, true);
     assert(check.reason?.includes(`${String(h).padStart(2, "0")}h UTC`));
   }
-  for (const h of [1, 2, 9, 12, 14, 15, 20]) {
+  for (const h of [1, 7, 8, 10, 15, 16, 17, 21]) {
     assert.equal(isToxicUtcHour(h).blocked, false);
   }
 });

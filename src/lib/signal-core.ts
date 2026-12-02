@@ -169,20 +169,23 @@ export function isInTradingSession(
 }
 
 /**
- * Audit production (1 091 trades fermés) : les 5 créneaux UTC ci-dessous
- * concentrent -286.09$ de pertes nettes avec un Profit Factor entre 0.29 et 0.52
- * (03h: -$45.97 PF 0.34, 04h: -$59.62 PF 0.51, 07h: -$29.51 PF 0.62,
- *  08h: -$50.02 PF 0.46, 16h: -$50.96 PF 0.29).
- * Bloquer ces 5 heures s'applique aussi aux indices synthétiques 24/7 lorsque
- * hourlyEdgeFilter est activé sur le preset.
+ * Audit production complet (2026-12-01, 3 712 trades fermés démo) :
+ * Les 7 créneaux UTC ci-dessous concentrent -919.89$ de pertes nettes avec un
+ * Profit Factor entre 0.44 et 0.74 (04h: -$162.75 PF 0.44, 11h: -$188.45 PF 0.44,
+ * 12h: -$89.36 PF 0.74, 13h: -$104.92 PF 0.71, 14h: -$196.29 PF 0.55,
+ * 19h: -$87.80 PF 0.45, 23h: -$90.31 PF 0.55).
+ * Les heures précédemment bloquées sur un ancien sous-échantillon — 07h (+$65.11 PF 1.19),
+ * 08h (+$191.11 PF 2.01, 2e meilleure heure + ouverture Londres) et 16h (+$16.39 PF 1.13) —
+ * sont débloquées.
+ * S'applique aussi aux indices synthétiques 24/7 lorsque hourlyEdgeFilter est activé.
  */
-export const TOXIC_UTC_HOURS: readonly number[] = [3, 4, 7, 8, 16];
+export const TOXIC_UTC_HOURS: readonly number[] = [4, 11, 12, 13, 14, 19, 23];
 
 export function isToxicUtcHour(hourUtc: number): { blocked: boolean; reason?: string } {
   if (TOXIC_UTC_HOURS.includes(hourUtc)) {
     return {
       blocked: true,
-      reason: `Créneau horaire toxique bloqué (${String(hourUtc).padStart(2, "0")}h UTC — PF historique < 0.65)`,
+      reason: `Créneau horaire toxique bloqué (${String(hourUtc).padStart(2, "0")}h UTC — PF historique <= 0.74)`,
     };
   }
   return { blocked: false };

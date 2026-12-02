@@ -19,6 +19,33 @@ interface CheckResult {
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
+export function findPausedStrategiesForBot(
+  userId: number,
+  preset: Preset,
+  mode: "demo" | "live",
+): string[] {
+  const paused: string[] = [];
+  const presetPaused =
+    getPresetRiskMetrics(userId, preset, undefined, mode).status === "PAUSED";
+  if (presetPaused) {
+    paused.push(`${userId}:${preset}`);
+  }
+  const stratRows = getDb()
+    .prepare(
+      `SELECT DISTINCT strategy FROM bot_trades
+       WHERE user_id = ? AND preset = ? AND COALESCE(mode, 'demo') = ?
+         AND strategy IS NOT NULL AND strategy != '' AND status IN ('won', 'lost')`,
+    )
+    .all(userId, preset, mode) as { strategy: string }[];
+  for (const { strategy } of stratRows) {
+    if (presetPaused && strategy === preset) continue;
+    if (getPresetRiskMetrics(userId, preset, strategy, mode).status === "PAUSED") {
+      paused.push(`${userId}:${preset}/${strategy}`);
+    }
+  }
+  return paused;
+}
+
 function checkBotsRunning(): CheckResult {
   const breaker = circuitBreaker.getState();
   if (breaker.isActive) return {
@@ -28,10 +55,11 @@ function checkBotsRunning(): CheckResult {
   const rows = getDb().prepare("SELECT user_id, preset FROM bot_state WHERE enabled = 1").all() as { user_id: number; preset: Preset }[];
   const down = rows.filter((r) => !isBotRunning(r.user_id, r.preset)).map((r) => `${r.user_id}:${r.preset}`);
   if (!down.length) {
-    const paused = rows.filter((r) => {
+    const paused = rows.flatMap((r) => {
       const config = loadBotConfig(r.user_id, r.preset);
-      return getPresetRiskMetrics(r.user_id, r.preset, undefined, config?.mode === "live" ? "live" : "demo").status === "PAUSED";
-    }).map((r) => `${r.user_id}:${r.preset}`);
+      const mode: "demo" | "live" = config?.mode === "live" ? "live" : "demo";
+      return findPausedStrategiesForBot(r.user_id, r.preset, mode);
+    });
     if (paused.length) return { key: "bots_running", label: "Bots serveur", status: "warn", detail: `${rows.length} moteurs en cours d'exécution ; pauses de risque : ${paused.join(", ")}.` };
     return { key: "bots_running", label: "Bots serveur", status: "ok", detail: `${rows.length} bot(s) actif(s), tous en cours d'exécution.` };
   }

@@ -95,7 +95,7 @@ export function IdxSeasonalPanel() {
           <div>
             <h2 className="text-lg font-black text-foreground">Index Seasonal <span className="text-sky-400/70 text-xs font-semibold">piste A</span></h2>
             <p className="text-[11px] text-muted-foreground">
-              Effet lundi haussier · 10 indices actions · binaire CALL, hold séance · démo
+              Effet lundi haussier · 8 indices actions · binaire CALL, hold 60 min · démo
             </p>
           </div>
         </div>
