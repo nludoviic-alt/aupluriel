@@ -102,10 +102,7 @@ export async function sendTelegramToUser(
   if (category !== "tradeClose" || !isClosedTradeResult(htmlMessage, "trade")) return;
   const cfg = getUserTelegramConfig(userId);
   if (!cfg || cfg.enabled === false || !cfg.botToken || !cfg.chatId) return;
-  if (category === "tradeOpen" && cfg.notifyOnTradeOpen === false) return;
-  if (category === "tradeClose" && cfg.notifyOnTradeClose === false) return;
-  if (category === "risk" && cfg.notifyOnRiskLimit === false) return;
-  if (category === "signal" && cfg.notifyOnSpikeSignal === false) return;
+  if (cfg.notifyOnTradeClose === false) return;
 
   await sendTelegramNotification(cfg.botToken, cfg.chatId, htmlMessage);
 }

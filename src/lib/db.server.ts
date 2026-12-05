@@ -2,7 +2,14 @@ import Database from "better-sqlite3";
 import path from "path";
 import bcrypt from "bcryptjs";
 
-const DB_PATH = process.env.DB_PATH ?? path.join(process.cwd(), "lio23.db");
+const isTestRuntime =
+  Boolean(process.env.NODE_TEST_CONTEXT) ||
+  process.env.NODE_ENV === "test" ||
+  process.execArgv.includes("--test") ||
+  process.argv.some((arg) => /\.test\.[cm]?[jt]sx?$/.test(arg));
+
+const DB_PATH =
+  process.env.DB_PATH ?? (isTestRuntime ? ":memory:" : path.join(process.cwd(), "lio23.db"));
 
 let _db: Database.Database | null = null;
 
